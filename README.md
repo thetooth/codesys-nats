@@ -8,7 +8,7 @@ The library uses one cyclic `Nats.FB_NatsConnection` for Core NATS publish, subs
 
 1. In CODESYS, install [Nats.library](dist/Nats.library) through **Tools → Library Repository**. Add **NATS Client** from **CODESYS NATS Project** in the application's Library Manager. The default namespace is `Nats`.
 2. Select the application and use **Project → Import PLCopenXML** to import [NatsDemo.xml](examples/NatsDemo.xml). It includes `ST_Telemetry`, `ST_Command`, the codecs, and all three demo blocks.
-<img src="import.png" alt="Click the Application item in the project tree before importing" width="200"/>
+  <img src="import.png" alt="Click the Application item in the project tree before importing" width="200"/>
 3. Put the declaration and implementation from [PLC_PRG.st](examples/PLC_PRG.st) in a cyclic ST program. Set `serverAddress` and `serverPort` to the broker's IPv4 address and port as seen from the PLC. Run the program in a cyclic task.
 4. Once `connection.connected` is true, toggle `publishExecute` from false to true to publish `ST_Telemetry` on `plc.demo.telemetry`. Publish the JSON below to `plc.demo.command` to update `lastCommand`. Toggle `requestExecute` to send telemetry on `plc.demo.check`. A service subscribed to that subject can publish an `ST_Command` JSON object to the request's reply subject.
 
