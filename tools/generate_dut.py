@@ -1,4 +1,4 @@
-"""Generate typed CODESYS NATS blocks from IEC 61131-3 STRUCT declarations."""
+"""Generate typed CODESYS NATS blocks from IEC 61131-3 STRUCT and enum declarations."""
 import argparse
 import re
 from dataclasses import dataclass
@@ -31,6 +31,14 @@ class Struct:
 
 
 @dataclass
+class Enum:
+    name: str
+    members: list
+    base: str
+    declaration: str
+
+
+@dataclass
 class Pou:
     name: str
     kind: str
@@ -41,7 +49,10 @@ class Pou:
 
 def declarations(paths):
     structs = {}
-    syntax = re.compile(rf"TYPE\s+({IDENT})\s*:\s*STRUCT\s+(.*?)\bEND_STRUCT\s*;?\s*END_TYPE\s*;?", re.I | re.S)
+    syntax = re.compile(
+        rf"TYPE\s+({IDENT})\s*:\s*(?:STRUCT\s+(?P<struct>.*?)\bEND_STRUCT|"
+        rf"ENUM\b(?P<enum>.*?)\bEND_ENUM|\((?P<paren>.*?)\))"
+        rf"\s*(?::?\s*(?P<base>{IDENT}))?\s*;?\s*END_TYPE\s*;?", re.I | re.S)
     trivia = re.compile(r"'(?:\$[\s\S]|[^'$])*'|\"(?:\$[\s\S]|[^\"$])*\"|\(\*.*?\*\)|//[^\n]*|\{[^}]*\}", re.S)
     field = re.compile(rf"\s*({IDENT}(?:\s*,\s*{IDENT})*)\s*:\s*(.*)", re.S)
     separators = re.compile(r"'(?:\$[\s\S]|[^'$])*'|\"(?:\$[\s\S]|[^\"$])*\"|;|:=")
@@ -51,9 +62,18 @@ def declarations(paths):
         position = 0
         for match in syntax.finditer(source):
             if source[position:match.start()].strip():
-                raise ValueError(f"{path}: expected a TYPE ... STRUCT declaration")
+                raise ValueError(f"{path}: expected a TYPE ... STRUCT or enum declaration")
             position = match.end()
-            name, body = match.groups()
+            name = match[1]
+            if name.lower() in structs:
+                raise ValueError(f"{path}: duplicate DUT {name}")
+            if match['struct'] is None:
+                body = match['enum'] if match['enum'] is not None else match['paren']
+                structs[name.lower()] = parse_enum(name, body, match['base'] or 'INT')
+                continue
+            if match['base']:
+                raise ValueError(f"{path}: STRUCT {name} cannot have an integer base type")
+            body = match['struct']
             fields = []
             start, end_type = 0, None
             for delimiter in separators.finditer(body):
@@ -72,12 +92,46 @@ def declarations(paths):
             normalized = [key.lower() for key, _ in fields]
             if len(set(normalized)) != len(fields) or any(len(key) > 120 for key in normalized):
                 raise ValueError(f"{path}: duplicate or overlong field name in {name}")
-            if name.lower() in structs:
-                raise ValueError(f"{path}: duplicate DUT {name}")
             structs[name.lower()] = Struct(name, fields, original[match.start():match.end()])
         if (position == 0) or source[position:].strip():
-            raise ValueError(f"{path}: expected only TYPE ... STRUCT declarations")
+            raise ValueError(f"{path}: expected only TYPE ... STRUCT or enum declarations")
     return structs
+
+
+def parse_enum(name, body, base):
+    base = base.upper()
+    if base not in {*SIGNED, 'USINT', 'UINT', 'UDINT', 'ULINT'}:
+        raise ValueError(f"unsupported enum base type {base} in {name}")
+    lower = -(2 ** (SIGNED[base] - 1)) if base in SIGNED else 0
+    upper = 2 ** (SIGNED[base] - 1) - 1 if base in SIGNED else 2 ** UNSIGNED[base] - 1
+    entries = body.strip().removesuffix(',').split(',')
+    members, seen, value = [], set(), 0
+    for entry in entries:
+        member = re.fullmatch(rf"\s*({IDENT})\s*(?::=\s*([+-]?(?:\d+#)?[0-9A-Fa-f_]+))?\s*", entry)
+        if not member:
+            raise ValueError(f"invalid enum member in {name}: {entry.strip()}")
+        key, literal = member.groups()
+        if key.lower() in seen or len(key) > 120:
+            raise ValueError(f"duplicate or overlong enum member {key} in {name}")
+        seen.add(key.lower())
+        if literal is not None:
+            parts = literal.replace('_', '').split('#')
+            if len(parts) == 2:
+                radix = int(parts[0].lstrip('+-'))
+                if radix not in (2, 8, 16):
+                    raise ValueError(f"invalid enum integer literal {literal} in {name}")
+                value = int(parts[1], radix) * (-1 if literal.startswith('-') else 1)
+            else:
+                value = int(parts[0], 10)
+        if not lower <= value <= upper:
+            raise ValueError(f"enum value {value} outside {base} range in {name}")
+        members.append((key, value))
+        value += 1
+    # CODESYS uses parenthesized enums, including when the input used ENUM/END_ENUM.
+    declaration = f"TYPE {name} :\n(\n" + ',\n'.join(
+        f"    {key} := {value}" for key, value in members
+    ) + f"\n) {base};\nEND_TYPE"
+    return Enum(name, members, base, declaration)
 
 
 def parse_type(text):
@@ -120,6 +174,8 @@ def nested(field_type, structs, path):
 
 
 def dependencies(structure, structs, path):
+    if isinstance(structure, Enum):
+        return []
     return list(dict.fromkeys(
         dep for _, field_type in structure.fields for dep in nested(field_type, structs, path)
     ))
@@ -150,6 +206,8 @@ class Codec:
         name = data_type.name
         if name == "ARRAY":
             self.array(data_type, field, [])
+        elif isinstance(self.structs.get(name.lower()), Enum):
+            self.enumeration(self.structs[name.lower()], field)
         elif self.mode == "write":
             if name == "BOOL":
                 self.emit(f"IF {field} THEN json.Raw('true'); ELSE json.Raw('false'); END_IF;")
@@ -215,10 +273,30 @@ class Codec:
         else:
             self.emit("json.Put(93);")
 
+    def enumeration(self, enumeration, field):
+        if self.mode == 'write':
+            self.emit(f"CASE {field} OF")
+            seen = set()
+            for key, value in enumeration.members:
+                if value in seen:
+                    continue
+                seen.add(value)
+                self.emit(f"    {enumeration.name}.{key}: json.Raw('\"{key}\"');")
+            self.emit("ELSE", "    json.ok := FALSE;", "END_CASE;")
+        else:
+            for index, (key, _) in enumerate(enumeration.members):
+                self.emit(f"{'IF' if index == 0 else 'ELSIF'} json.KeyEquals('{key}') THEN",
+                          f"    {field} := {enumeration.name}.{key};")
+            self.emit("ELSE", "    RETURN;", "END_IF;", "json.Next();")
+
     def object(self, structure):
         writing = self.mode == "write"
         name = f"F_Nats{'Write' if writing else 'Read'}_{structure.name}"
-        if writing:
+        if isinstance(structure, Enum):
+            self.emit(f"{name} := FALSE;")
+            self.enumeration(structure, 'data')
+            self.emit(f"{name} := json.ok;" if writing else f"{name} := TRUE;")
+        elif writing:
             self.emit("json.Put(123);")
             for index, (key, field_type) in enumerate(structure.fields):
                 if index:
@@ -411,9 +489,17 @@ def write_xml(path, structures, pous):
     data_types = ET.SubElement(types, "dataTypes")
     for structure in structures:
         node = ET.SubElement(data_types, "dataType", name=structure.name)
-        members = ET.SubElement(ET.SubElement(node, "baseType"), "struct")
-        for key, field_type in structure.fields:
-            variable(members, key, field_type)
+        base_type = ET.SubElement(node, "baseType")
+        if isinstance(structure, Enum):
+            enumeration = ET.SubElement(base_type, "enum")
+            values = ET.SubElement(enumeration, "values")
+            for key, value in structure.members:
+                ET.SubElement(values, "value", name=key, value=str(value))
+            add_type(ET.SubElement(enumeration, "baseType"), structure.base)
+        else:
+            members = ET.SubElement(base_type, "struct")
+            for key, field_type in structure.fields:
+                variable(members, key, field_type)
         data = ET.SubElement(ET.SubElement(node, "addData"), "data", name=DECL_URL, handleUnknown="implementation")
         ET.SubElement(ET.SubElement(data, "InterfaceAsPlainText"), "xhtml", xmlns=XHTML_NS).text = structure.declaration
     pou_nodes = ET.SubElement(types, "pous")
@@ -438,7 +524,7 @@ def write_xml(path, structures, pous):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("dut", nargs="+", type=Path, help="files containing CODESYS STRUCT declarations")
+    parser.add_argument("dut", nargs="+", type=Path, help="files containing CODESYS STRUCT or enum declarations")
     parser.add_argument("--send", required=True, help="DUT for publishing and outgoing requests")
     parser.add_argument("--receive", help="DUT for subscriptions and request replies (defaults to --send)")
     parser.add_argument("--name", required=True, help="suffix for the three generated FB names")

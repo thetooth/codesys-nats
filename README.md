@@ -29,13 +29,13 @@ The [CODESYS PLCopen XML import instructions](https://content.helpme-codesys.com
 
 ## Generate blocks for your DUTs
 
-Save the declaration of each relevant `TYPE … STRUCT … END_STRUCT END_TYPE` to a text file. Supply the declarations for any nested structures too. Run the generator with Python 3.9 or later.
+Save each relevant structure or enum `TYPE … END_TYPE` declaration to a text file. Supply the declarations for any nested structures and enum fields too. Run the generator with Python 3.9 or later.
 
 ```powershell
 python tools/generate_dut.py examples/Telemetry.st examples/Command.st --send ST_Telemetry --receive ST_Command --name Demo --output Demo.xml
 ```
 
-Import the resulting XML into the application that contains the DUTs. Add `--include-duts` to include the structures in a fresh application. Omit `--receive` to use the same DUT in both directions. Regenerate after changing the structure declarations. If multiple generated sets use the same DUT, they can share its generated codec POUs.
+Import the resulting XML into the application that contains the DUTs. Add `--include-duts` to include the structures and enums in a fresh application. Omit `--receive` to use the same DUT in both directions. Regenerate after changing the DUT declarations. If multiple generated sets use the same DUT, they can share its generated codec POUs.
 
 | Block | Inputs and results |
 | --- | --- |
@@ -46,6 +46,8 @@ Import the resulting XML into the application that contains the DUTs. Add `--inc
 Call the connection first and each block once per scan in the same task. Pass the same connection instance as `connection := connection` to every call. Assign each PLC a unique `inboxId` such as `assembly-line-2`. Toggle the connection's `enable` input to apply address changes. The connection reconnects automatically while enabled, and enabled subscriptions re-register. In-flight requests finish with `Offline` when their session is lost. A full transmit queue reports `Busy` and a full subscription table reports `NoSlot`. Owners can issue another rising edge when appropriate. On brokers that support headers, a missing responder reports `NoResponders`. A silent responder produces `Timeout`.
 
 DUT fields map by name to case-sensitive JSON object keys. Supported fields are `BOOL`, `STRING` (UTF-8 bytes), signed and unsigned integers, IEC bit strings, finite `REAL` and `LREAL`, nested structures, and fixed-bound arrays. Array values appear in IEC index order beginning at the lower bound. Incoming objects require every declared field once, accept any field order, and ignore unknown fields. Malformed JSON, incorrect array lengths, overlong fields, and out-of-range values produce `JsonError`. The last decoded DUT remains available after an error. UTF-8 literals in PLC source require the project's UTF-8 STRING setting.
+
+Enums are supported as top-level send/receive DUTs, structure fields, and array elements. Enum values map to case-sensitive JSON strings: `AppCommand.SetTemperature` becomes `"SetTemperature"`. Unknown names, numeric JSON values, and undeclared outgoing enum values produce `JsonError`. Both `ENUM … END_ENUM` and CODESYS parenthesized declarations (`TYPE AppCommand : (Start, Stop, SetTemperature); END_TYPE`) are accepted, including a trailing comma and explicit integer values such as `Start := 10`. Values default to zero and increment from the previous member. An optional integer base type follows the enum, for example `(Start, Stop) USINT`; the default is `INT`. If members share a value, encoding uses the first declared name and decoding accepts either name. With `--include-duts`, the generator writes enums using CODESYS parenthesized syntax.
 
 ## Use without generated DUTs
 
