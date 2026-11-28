@@ -1,0 +1,19 @@
+TYPE E_NatsError :
+(
+    Ok,
+    Offline,
+    InvalidSubject,
+    Busy,
+    NoSlot,
+    TooLarge,
+    JsonError,
+    Timeout,
+    SocketError,
+    ProtocolError,
+    ServerError,
+    TlsRequired,
+    InvalidConfiguration,
+    Overflow,
+    NoResponders
+);
+END_TYPE

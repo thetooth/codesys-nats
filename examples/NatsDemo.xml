@@ -1,0 +1,628 @@
+<?xml version='1.0' encoding='utf-8'?>
+<project xmlns="http://www.plcopen.org/xml/tc6_0200">
+  <fileHeader companyName="CODESYS NATS Project" productName="NATS DUT Generator" productVersion="1.0" creationDateTime="2026-01-01T00:00:00" />
+  <contentHeader name="NatsDemo">
+    <coordinateInfo>
+      <fbd>
+        <scaling x="1" y="1" />
+      </fbd>
+      <ld>
+        <scaling x="1" y="1" />
+      </ld>
+      <sfc>
+        <scaling x="1" y="1" />
+      </sfc>
+    </coordinateInfo>
+  </contentHeader>
+  <types>
+    <dataTypes>
+      <dataType name="ST_Telemetry">
+        <baseType>
+          <struct>
+            <variable name="machine">
+              <type>
+                <string length="64" />
+              </type>
+            </variable>
+            <variable name="running">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="speed">
+              <type>
+                <REAL />
+              </type>
+            </variable>
+            <variable name="counters">
+              <type>
+                <array>
+                  <dimension lower="1" upper="2" />
+                  <baseType>
+                    <UDINT />
+                  </baseType>
+                </array>
+              </type>
+            </variable>
+          </struct>
+        </baseType>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
+            <InterfaceAsPlainText>
+              <xhtml xmlns="http://www.w3.org/1999/xhtml">TYPE ST_Telemetry :
+STRUCT
+    machine : STRING(64);
+    running : BOOL;
+    speed : REAL;
+    counters : ARRAY [1..2] OF UDINT;
+END_STRUCT
+END_TYPE
+</xhtml>
+            </InterfaceAsPlainText>
+          </data>
+        </addData>
+      </dataType>
+      <dataType name="ST_Command">
+        <baseType>
+          <struct>
+            <variable name="accepted">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="detail">
+              <type>
+                <string length="120" />
+              </type>
+            </variable>
+          </struct>
+        </baseType>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
+            <InterfaceAsPlainText>
+              <xhtml xmlns="http://www.w3.org/1999/xhtml">TYPE ST_Command :
+STRUCT
+    accepted : BOOL;
+    detail : STRING(120);
+END_STRUCT
+END_TYPE
+</xhtml>
+            </InterfaceAsPlainText>
+          </data>
+        </addData>
+      </dataType>
+    </dataTypes>
+    <pous>
+      <pou name="F_NatsWrite_ST_Telemetry" pouType="function">
+        <interface>
+          <returnType>
+            <BOOL />
+          </returnType>
+          <inOutVars>
+            <variable name="json">
+              <type>
+                <derived name="Nats.FB_NatsJsonWriter" />
+              </type>
+            </variable>
+            <variable name="data">
+              <type>
+                <derived name="ST_Telemetry" />
+              </type>
+            </variable>
+          </inOutVars>
+          <localVars>
+            <variable name="index0">
+              <type>
+                <DINT />
+              </type>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">json.Put(123);
+json.Raw('"machine"');
+json.Put(58);
+json.Quoted(ADR(data.machine), SIZEOF(data.machine));
+json.Put(44);
+json.Raw('"running"');
+json.Put(58);
+IF data.running THEN json.Raw('true'); ELSE json.Raw('false'); END_IF;
+json.Put(44);
+json.Raw('"speed"');
+json.Put(58);
+json.PutReal(REAL_TO_LREAL(data.speed));
+json.Put(44);
+json.Raw('"counters"');
+json.Put(58);
+json.Put(91);
+FOR index0 := 1 TO 2 DO
+    IF index0 &lt;&gt; 1 THEN
+        json.Put(44);
+    END_IF;
+    json.Raw(ULINT_TO_STRING(TO_ULINT(data.counters[index0])));
+    IF NOT json.ok THEN EXIT; END_IF;
+END_FOR;
+json.Put(93);
+json.Put(125);
+F_NatsWrite_ST_Telemetry := json.ok;</xhtml>
+          </ST>
+        </body>
+      </pou>
+      <pou name="F_NatsRead_ST_Command" pouType="function">
+        <interface>
+          <returnType>
+            <BOOL />
+          </returnType>
+          <inOutVars>
+            <variable name="json">
+              <type>
+                <derived name="Nats.FB_NatsJsonReader" />
+              </type>
+            </variable>
+            <variable name="data">
+              <type>
+                <derived name="ST_Command" />
+              </type>
+            </variable>
+          </inOutVars>
+          <localVars>
+            <variable name="selected0">
+              <type>
+                <DINT />
+              </type>
+            </variable>
+            <variable name="seen1">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="seen2">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">F_NatsRead_ST_Command := FALSE;
+IF json.kind &lt;&gt; 123 THEN RETURN; END_IF;
+json.Next();
+WHILE json.kind = 115 DO
+    selected0 := 0;
+    IF json.KeyEquals('accepted') THEN selected0 := 1;
+    ELSIF json.KeyEquals('detail') THEN selected0 := 2;
+    END_IF;
+    json.Next();
+    IF json.kind &lt;&gt; 58 THEN RETURN; END_IF;
+    json.Next();
+    CASE selected0 OF
+        1:
+            IF seen1 THEN RETURN; END_IF;
+            seen1 := TRUE;
+            IF (json.kind &lt;&gt; 102) AND (json.kind &lt;&gt; 116) THEN RETURN; END_IF;
+            data.accepted := json.kind = 116;
+            json.Next();
+        2:
+            IF seen2 THEN RETURN; END_IF;
+            seen2 := TRUE;
+            IF NOT json.CopyString(ADR(data.detail), SIZEOF(data.detail)) THEN RETURN; END_IF;
+    ELSE
+        IF NOT json.Skip() THEN RETURN; END_IF;
+    END_CASE;
+    IF json.kind &lt;&gt; 44 THEN EXIT; END_IF;
+    json.Next();
+    IF json.kind &lt;&gt; 115 THEN RETURN; END_IF;
+END_WHILE;
+IF json.kind &lt;&gt; 125 THEN RETURN; END_IF;
+json.Next();
+F_NatsRead_ST_Command := seen1 AND seen2;</xhtml>
+          </ST>
+        </body>
+      </pou>
+      <pou name="FB_NatsSubscription_Demo" pouType="functionBlock">
+        <interface>
+          <inputVars>
+            <variable name="enable">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="subject">
+              <type>
+                <string length="120" />
+              </type>
+            </variable>
+            <variable name="queueGroup">
+              <type>
+                <string length="120" />
+              </type>
+            </variable>
+          </inputVars>
+          <inOutVars>
+            <variable name="connection">
+              <type>
+                <derived name="Nats.FB_NatsConnection" />
+              </type>
+            </variable>
+          </inOutVars>
+          <outputVars>
+            <variable name="active">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="received">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="data">
+              <type>
+                <derived name="ST_Command" />
+              </type>
+            </variable>
+            <variable name="receivedSubject">
+              <type>
+                <string length="120" />
+              </type>
+            </variable>
+            <variable name="replyTo">
+              <type>
+                <string length="120" />
+              </type>
+            </variable>
+            <variable name="dropped">
+              <type>
+                <UDINT />
+              </type>
+            </variable>
+            <variable name="error">
+              <type>
+                <derived name="Nats.E_NatsError" />
+              </type>
+            </variable>
+          </outputVars>
+          <localVars>
+            <variable name="sid">
+              <type>
+                <UDINT />
+              </type>
+            </variable>
+            <variable name="session">
+              <type>
+                <UDINT />
+              </type>
+            </variable>
+            <variable name="message">
+              <type>
+                <derived name="Nats.ST_NatsMessage" />
+              </type>
+            </variable>
+            <variable name="reader">
+              <type>
+                <derived name="Nats.FB_NatsJsonReader" />
+              </type>
+            </variable>
+            <variable name="decoded">
+              <type>
+                <derived name="ST_Command" />
+              </type>
+            </variable>
+            <variable name="boundSubject">
+              <type>
+                <string length="120" />
+              </type>
+            </variable>
+            <variable name="boundQueue">
+              <type>
+                <string length="120" />
+              </type>
+            </variable>
+            <variable name="previousDrops">
+              <type>
+                <UDINT />
+              </type>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">received := FALSE;
+error := Nats.E_NatsError.Ok;
+IF NOT enable OR (boundSubject &lt;&gt; subject) OR (boundQueue &lt;&gt; queueGroup) THEN
+    connection.Release(sid, session);
+    sid := 0;
+END_IF;
+IF NOT connection.connected OR (session &lt;&gt; connection.epoch) THEN sid := 0; END_IF;
+active := sid &lt;&gt; 0;
+IF NOT enable THEN RETURN; END_IF;
+IF NOT active THEN
+    dropped := 0;
+    error := connection.Subscribe(subject, queueGroup, sid);
+    IF error &lt;&gt; Nats.E_NatsError.Ok THEN RETURN; END_IF;
+    boundSubject := subject;
+    boundQueue := queueGroup;
+    session := connection.epoch;
+    active := TRUE;
+END_IF;
+previousDrops := dropped;
+IF NOT connection.Take(sid, session, message, dropped) THEN RETURN; END_IF;
+IF dropped &lt;&gt; previousDrops THEN error := Nats.E_NatsError.Overflow; END_IF;
+IF message.error &lt;&gt; Nats.E_NatsError.Ok THEN
+    error := message.error;
+    RETURN;
+END_IF;
+reader.Attach(ADR(message.payload));
+IF NOT F_NatsRead_ST_Command(reader, decoded) OR (reader.kind &lt;&gt; 0) THEN
+    error := Nats.E_NatsError.JsonError;
+    RETURN;
+END_IF;
+data := decoded;
+receivedSubject := message.subject;
+replyTo := message.replyTo;
+received := TRUE;</xhtml>
+          </ST>
+        </body>
+      </pou>
+      <pou name="FB_NatsPublish_Demo" pouType="functionBlock">
+        <interface>
+          <inputVars>
+            <variable name="execute">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="subject">
+              <type>
+                <string length="120" />
+              </type>
+            </variable>
+            <variable name="replyTo">
+              <type>
+                <string length="120" />
+              </type>
+            </variable>
+          </inputVars>
+          <inOutVars>
+            <variable name="connection">
+              <type>
+                <derived name="Nats.FB_NatsConnection" />
+              </type>
+            </variable>
+            <variable name="data">
+              <type>
+                <derived name="ST_Telemetry" />
+              </type>
+            </variable>
+          </inOutVars>
+          <outputVars>
+            <variable name="done">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="error">
+              <type>
+                <derived name="Nats.E_NatsError" />
+              </type>
+            </variable>
+          </outputVars>
+          <localVars>
+            <variable name="previousExecute">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="rising">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="payload">
+              <type>
+                <derived name="Nats.ST_NatsPayload" />
+              </type>
+            </variable>
+            <variable name="writer">
+              <type>
+                <derived name="Nats.FB_NatsJsonWriter" />
+              </type>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">rising := execute AND NOT previousExecute;
+previousExecute := execute;
+done := FALSE;
+IF NOT rising THEN RETURN; END_IF;
+writer.Attach(ADR(payload));
+IF NOT F_NatsWrite_ST_Telemetry(writer, data) THEN
+    error := Nats.E_NatsError.JsonError;
+    RETURN;
+END_IF;
+error := connection.Publish(subject, replyTo, payload);
+done := error = Nats.E_NatsError.Ok;</xhtml>
+          </ST>
+        </body>
+      </pou>
+      <pou name="FB_NatsRequest_Demo" pouType="functionBlock">
+        <interface>
+          <inputVars>
+            <variable name="execute">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="subject">
+              <type>
+                <string length="120" />
+              </type>
+            </variable>
+            <variable name="timeout">
+              <type>
+                <TIME />
+              </type>
+              <initialValue>
+                <simpleValue value="T#2S" />
+              </initialValue>
+            </variable>
+          </inputVars>
+          <inOutVars>
+            <variable name="connection">
+              <type>
+                <derived name="Nats.FB_NatsConnection" />
+              </type>
+            </variable>
+            <variable name="data">
+              <type>
+                <derived name="ST_Telemetry" />
+              </type>
+            </variable>
+          </inOutVars>
+          <outputVars>
+            <variable name="busy">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="done">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="error">
+              <type>
+                <derived name="Nats.E_NatsError" />
+              </type>
+            </variable>
+            <variable name="response">
+              <type>
+                <derived name="ST_Command" />
+              </type>
+            </variable>
+          </outputVars>
+          <localVars>
+            <variable name="previousExecute">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="rising">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="payload">
+              <type>
+                <derived name="Nats.ST_NatsPayload" />
+              </type>
+            </variable>
+            <variable name="writer">
+              <type>
+                <derived name="Nats.FB_NatsJsonWriter" />
+              </type>
+            </variable>
+            <variable name="sid">
+              <type>
+                <UDINT />
+              </type>
+            </variable>
+            <variable name="session">
+              <type>
+                <UDINT />
+              </type>
+            </variable>
+            <variable name="message">
+              <type>
+                <derived name="Nats.ST_NatsMessage" />
+              </type>
+            </variable>
+            <variable name="reader">
+              <type>
+                <derived name="Nats.FB_NatsJsonReader" />
+              </type>
+            </variable>
+            <variable name="decoded">
+              <type>
+                <derived name="ST_Command" />
+              </type>
+            </variable>
+            <variable name="timer">
+              <type>
+                <derived name="Standard.TON" />
+              </type>
+            </variable>
+            <variable name="requestTimeout">
+              <type>
+                <TIME />
+              </type>
+            </variable>
+            <variable name="dropped">
+              <type>
+                <UDINT />
+              </type>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">rising := execute AND NOT previousExecute;
+previousExecute := execute;
+done := FALSE;
+timer(IN := busy, PT := requestTimeout);
+IF busy THEN
+    IF NOT connection.connected OR (connection.epoch &lt;&gt; session) THEN
+        busy := FALSE;
+        error := Nats.E_NatsError.Offline;
+    ELSIF connection.Take(sid, session, message, dropped) THEN
+        busy := FALSE;
+        error := message.error;
+        IF error &lt;&gt; Nats.E_NatsError.Ok THEN
+            connection.Release(sid, session);
+            RETURN;
+        END_IF;
+        connection.Release(sid, session);
+        reader.Attach(ADR(message.payload));
+        IF NOT F_NatsRead_ST_Command(reader, decoded) OR (reader.kind &lt;&gt; 0) THEN
+            error := Nats.E_NatsError.JsonError;
+            RETURN;
+        END_IF;
+        response := decoded;
+        done := TRUE;
+        RETURN;
+    ELSIF timer.Q THEN
+        busy := FALSE;
+        error := Nats.E_NatsError.Timeout;
+    END_IF;
+    IF NOT busy THEN connection.Release(sid, session); END_IF;
+    RETURN;
+END_IF;
+IF NOT rising THEN RETURN; END_IF;
+IF timeout &lt;= T#0MS THEN
+    error := Nats.E_NatsError.InvalidConfiguration;
+    RETURN;
+END_IF;
+writer.Attach(ADR(payload));
+IF NOT F_NatsWrite_ST_Telemetry(writer, data) THEN
+    error := Nats.E_NatsError.JsonError;
+    RETURN;
+END_IF;
+error := connection.Request(subject, payload, sid);
+IF error = Nats.E_NatsError.Ok THEN
+    session := connection.epoch;
+    requestTimeout := timeout;
+    busy := TRUE;
+    timer(IN := TRUE, PT := requestTimeout);
+END_IF;</xhtml>
+          </ST>
+        </body>
+      </pou>
+    </pous>
+  </types>
+  <instances>
+    <configurations />
+  </instances>
+</project>

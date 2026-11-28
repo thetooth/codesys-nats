@@ -1,0 +1,12 @@
+__pycache__/
+*.library~
+*.project~
+*.project
+*.compileinfo
+*.app
+*.crc
+dist/build.log
+dist/verification.log
+*.opt
+*.precompilecache
+.verification/
