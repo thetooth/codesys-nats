@@ -13,6 +13,7 @@ BUILTINS = {"BOOL", "TIME", *SIGNED, *UNSIGNED, *FLOAT}
 XML_NS = "http://www.plcopen.org/xml/tc6_0200"
 XHTML_NS = "http://www.w3.org/1999/xhtml"
 DECL_URL = "http://www.3s-software.com/plcopenxml/interfaceasplaintext"
+OPTIONAL_ATTRIBUTE = re.compile(r"\{\s*attribute\s+'optional'\s*\}", re.I)
 
 
 @dataclass
@@ -21,6 +22,7 @@ class Type:
     capacity: int = 0
     bounds: tuple = ()
     element: "Type | None" = None
+    optional: bool = False
 
 
 @dataclass
@@ -50,7 +52,7 @@ class Pou:
 def declarations(paths):
     structs = {}
     syntax = re.compile(
-        rf"TYPE\s+({IDENT})\s*:\s*(?:STRUCT\s+(?P<struct>.*?)\bEND_STRUCT|"
+        rf"TYPE\s+({IDENT})\s*:\s*(?:STRUCT\b(?P<struct>.*?)\bEND_STRUCT|"
         rf"ENUM\b(?P<enum>.*?)\bEND_ENUM|\((?P<paren>.*?)\))"
         rf"\s*(?::?\s*(?P<base>{IDENT}))?\s*;?\s*END_TYPE\s*;?", re.I | re.S)
     trivia = re.compile(r"'(?:\$[\s\S]|[^'$])*'|\"(?:\$[\s\S]|[^\"$])*\"|\(\*.*?\*\)|//[^\n]*|\{[^}]*\}", re.S)
@@ -85,14 +87,24 @@ def declarations(paths):
                 if not parsed:
                     raise ValueError(f"{path}: invalid field in {name}")
                 names, field_type = parsed.groups()
-                fields.extend((item.strip(), parse_type(field_type.strip())) for item in names.split(","))
+                annotation_start = match.start('struct') + start
+                annotations = original[annotation_start:annotation_start + parsed.start(1)]
+                optional = any(OPTIONAL_ATTRIBUTE.fullmatch(item[0])
+                               for item in trivia.finditer(annotations))
+                data_type = parse_type(field_type.strip())
+                data_type.optional = optional
+                fields.extend((item.strip(), data_type) for item in names.split(","))
                 start, end_type = delimiter.end(), None
             if body[start:].strip() or not fields:
                 raise ValueError(f"{path}: expected semicolon-terminated fields in {name}")
             normalized = [key.lower() for key, _ in fields]
             if len(set(normalized)) != len(fields) or any(len(key) > 120 for key in normalized):
                 raise ValueError(f"{path}: duplicate or overlong field name in {name}")
-            structs[name.lower()] = Struct(name, fields, original[match.start():match.end()])
+            # Consume generator metadata so CODESYS does not warn about unknown attributes.
+            declaration = trivia.sub(
+                lambda item: '' if OPTIONAL_ATTRIBUTE.fullmatch(item[0]) else item[0],
+                original[match.start():match.end()])
+            structs[name.lower()] = Struct(name, fields, declaration)
         if (position == 0) or source[position:].strip():
             raise ValueError(f"{path}: expected only TYPE ... STRUCT or enum declarations")
     return structs
@@ -317,7 +329,8 @@ class Codec:
             self.emit("END_IF;", "json.Next();", fail_if("json.kind <> 58"), "json.Next();", f"CASE {selected} OF")
             for index, (key, field_type) in enumerate(structure.fields, 1):
                 flag = self.local("seen", "BOOL")
-                seen.append(flag)
+                if not field_type.optional:
+                    seen.append(flag)
                 self.emit(f"    {index}:")
                 self.indent += 2
                 self.emit(fail_if(flag), f"{flag} := TRUE;")
@@ -327,7 +340,7 @@ class Codec:
                       "IF json.kind <> 44 THEN EXIT; END_IF;", "json.Next();", fail_if("json.kind <> 115"))
             self.indent -= 1
             self.emit("END_WHILE;", fail_if("json.kind <> 125"), "json.Next();")
-            self.emit(f"{name} := " + " AND ".join(seen) + ";")
+            self.emit(f"{name} := " + (" AND ".join(seen) or "TRUE") + ";")
         return Pou(name, "function", "BOOL", {
             "inOutVars": [("json", self.ns + ("FB_NatsJsonWriter" if writing else "FB_NatsJsonReader")),
                           ("data", structure.name)],
@@ -391,6 +404,7 @@ IF message.error <> {error}.Ok THEN
     error := message.error;
     RETURN;
 END_IF;
+decoded := data;
 {decode}
 data := decoded;
 receivedSubject := message.subject;
@@ -428,6 +442,7 @@ IF busy THEN
             RETURN;
         END_IF;
         connection.Release(sid, session);
+        decoded := response;
 {chr(10).join('        ' + line for line in decode.splitlines())}
         response := decoded;
         done := TRUE;

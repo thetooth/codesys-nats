@@ -45,9 +45,31 @@ Import the resulting XML into the application that contains the DUTs. Add `--inc
 
 Call the connection first and each block once per scan in the same task. Pass the same connection instance as `connection := connection` to every call. Assign each PLC a unique `inboxId` such as `assembly-line-2`. Toggle the connection's `enable` input to apply address changes. The connection reconnects automatically while enabled, and enabled subscriptions re-register. In-flight requests finish with `Offline` when their session is lost. A full transmit queue reports `Busy` and a full subscription table reports `NoSlot`. Owners can issue another rising edge when appropriate. On brokers that support headers, a missing responder reports `NoResponders`. A silent responder produces `Timeout`.
 
-DUT fields map by name to case-sensitive JSON object keys. Supported fields are `BOOL`, `STRING` (UTF-8 bytes), signed and unsigned integers, IEC bit strings, finite `REAL` and `LREAL`, nested structures, and fixed-bound arrays. Array values appear in IEC index order beginning at the lower bound. Incoming objects require every declared field once, accept any field order, and ignore unknown fields. Malformed JSON, incorrect array lengths, overlong fields, and out-of-range values produce `JsonError`. The last decoded DUT remains available after an error. UTF-8 literals in PLC source require the project's UTF-8 STRING setting.
+DUT fields map by name to case-sensitive JSON object keys. Supported fields are `BOOL`, `STRING` (UTF-8 bytes), signed and unsigned integers, IEC bit strings, finite `REAL` and `LREAL`, nested structures, and fixed-bound arrays. Array values appear in IEC index order beginning at the lower bound. Incoming objects require every required field once, accept any field order, and ignore unknown fields. Malformed JSON, incorrect array lengths, overlong fields, and out-of-range values produce `JsonError`. The last decoded DUT remains available after an error. UTF-8 literals in PLC source require the project's UTF-8 STRING setting.
 
 Enums are supported as top-level send/receive DUTs, structure fields, and array elements. Enum values map to case-sensitive JSON strings: `AppCommand.SetTemperature` becomes `"SetTemperature"`. Unknown names, numeric JSON values, and undeclared outgoing enum values produce `JsonError`. Both `ENUM … END_ENUM` and CODESYS parenthesized declarations (`TYPE AppCommand : (Start, Stop, SetTemperature); END_TYPE`) are accepted, including a trailing comma and explicit integer values such as `Start := 10`. Values default to zero and increment from the previous member. An optional integer base type follows the enum, for example `(Start, Stop) USINT`; the default is `INT`. If members share a value, encoding uses the first declared name and decoding accepts either name. With `--include-duts`, the generator writes enums using CODESYS parenthesized syntax.
+
+### Optional fields
+
+Mark individual fields with the generator attribute `optional`:
+
+```iecst
+TYPE AppCommand :
+STRUCT
+    Kind : STRING(64);
+    {attribute 'optional'}
+    Value : REAL;
+END_STRUCT
+END_TYPE
+```
+
+This accepts `{"Kind":"Start"}` as well as `{"Kind":"SetTemperature","Value":22.5}`. `Kind` remains required. An attribute before a declaration with several names applies to all those fields. Optional nested structures and arrays can be omitted as a whole; when supplied, their contents follow their usual validation rules.
+
+Fields are required unless marked optional. An empty object is accepted when every field in its structure is optional.
+
+The `optional` attribute is generator metadata. With `--include-duts`, the generator removes it from imported DUT declarations while using it to build the receive codecs. Keep it in the generator's input file. If you maintain the DUT directly in CODESYS, omit the attribute there to avoid warning C0351; it is only needed in the generator input.
+
+Omitted fields retain their values from the last successfully decoded message (or the output's initial values before the first message). A failed message leaves the output unchanged and cannot contaminate later partial messages. Standalone read functions retain omitted fields in the caller's `data`; callers using them directly should decode into a temporary value and commit only on success. Optional means a key may be absent; `null` is not accepted. Present fields still require valid types and ranges, and duplicate fields are rejected. Publishing always includes every declared field.
 
 ## Use without generated DUTs
 

@@ -7,13 +7,15 @@ from xml.etree import ElementTree as ET
 from generate_dut import Codec, Enum, declarations, dependencies, endpoint_blocks, write_xml
 
 
-class EnumTests(unittest.TestCase):
+class ParserTestCase(unittest.TestCase):
     def parse(self, source):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'types.st'
             path.write_text(source, encoding='utf-8')
             return declarations([path])
 
+
+class EnumTests(ParserTestCase):
     def test_user_example_as_top_level_payload(self):
         types = self.parse('''TYPE AppCommand :
 ENUM
@@ -87,6 +89,77 @@ TYPE Outer : STRUCT commands : ARRAY[-1..1] OF e; child : Inner; END_STRUCT END_
         for structure in types.values():
             for mode in ('write', 'read'):
                 self.assertTrue(Codec(mode, types, 'Nats.').object(structure).body)
+
+
+class OptionalFieldTests(ParserTestCase):
+    def test_optional_attribute_is_consumed_in_imported_dut(self):
+        types = self.parse('''TYPE Command : STRUCT
+    {attribute 'displaymode' := 'hex'}
+    {attribute 'OpTiOnAl'} value : INT;
+    text : STRING := '{attribute $'optional$'}';
+END_STRUCT END_TYPE''')
+        command = types['command']
+        self.assertTrue(command.fields[0][1].optional)
+        self.assertNotIn("{attribute 'OpTiOnAl'}", command.declaration)
+        self.assertIn("{attribute 'displaymode' := 'hex'}", command.declaration)
+        self.assertIn("'{attribute $'optional$'}'", command.declaration)
+        reader = Codec('read', types, '').object(command)
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / 'optional.xml'
+            write_xml(output, [command], [reader])
+            root = ET.parse(output).getroot()
+            declaration = root.find('.//{http://www.w3.org/1999/xhtml}xhtml').text
+            self.assertEqual(declaration, command.declaration)
+        self.assertIn('F_NatsRead_Command := seen3;', reader.body)
+
+    def test_optional_annotations(self):
+        types = self.parse('''TYPE Command : STRUCT
+    {attribute 'optional'}
+    Value, OtherValue : REAL;
+    // {attribute 'optional'}
+    Kind : STRING(64);
+    (* {attribute 'optional'} *)
+    Count : INT;
+END_STRUCT END_TYPE''')
+        command = types['command']
+        self.assertEqual([t.optional for _, t in command.fields], [True, True, False, False])
+        reader = Codec('read', types, '').object(command)
+        flags = [name for name, kind in reader.sections['localVars'] if name.startswith('seen')]
+        self.assertEqual(reader.body.splitlines()[-1],
+                         f'F_NatsRead_Command := {flags[2]} AND {flags[3]};')
+        # Optional fields still reject duplicates and validate any supplied value.
+        for flag in flags:
+            self.assertIn(f'IF {flag} THEN RETURN; END_IF;', reader.body)
+        self.assertIn('json.GetReal(', reader.body)
+        writer = Codec('write', types, '').object(command)
+        self.assertIn('json.PutReal(REAL_TO_LREAL(data.Value));', writer.body)
+        self.assertIn("// {attribute 'optional'}", command.declaration)
+        self.assertIn("(* {attribute 'optional'} *)", command.declaration)
+        self.assertEqual(command.declaration.count("{attribute 'optional'}"), 2)
+
+    def test_nested_and_all_optional(self):
+        types = self.parse('''TYPE Inner : STRUCT value : REAL; END_STRUCT END_TYPE
+TYPE Outer : STRUCT {attribute 'optional'} child : Inner; name : STRING; END_STRUCT END_TYPE
+TYPE OptionalOnly : STRUCT {attribute 'optional'} value : INT; END_STRUCT END_TYPE''')
+        for key in ('inner', 'outer'):
+            strict = Codec('read', types, '').object(types[key]).body
+            self.assertNotEqual(strict.splitlines()[-1], f'F_NatsRead_{types[key].name} := TRUE;')
+            self.assertIn('IF json.kind <> 125 THEN RETURN; END_IF;', strict)
+            self.assertIn('IF json.kind <> 115 THEN RETURN; END_IF;', strict)
+        outer = Codec('read', types, '').object(types['outer'])
+        flags = [name for name, _ in outer.sections['localVars'] if name.startswith('seen')]
+        self.assertEqual(outer.body.splitlines()[-1], f'F_NatsRead_Outer := {flags[1]};')
+        self.assertIn('NOT F_NatsRead_Inner(json, data.child)', outer.body)
+        self.assertEqual(Codec('read', types, '').object(types['optionalonly']).body.splitlines()[-1],
+                         'F_NatsRead_OptionalOnly := TRUE;')
+
+    def test_endpoint_decode_starts_from_last_success(self):
+        subscription, _, request = endpoint_blocks('Demo', 'Command', 'Command', 'Nats.')
+        self.assertIn('decoded := data;\nreader.Attach', subscription.body)
+        self.assertIn('decoded := response;\n        reader.Attach', request.body)
+        # Output updates remain after validation of the whole message.
+        self.assertLess(subscription.body.index('reader.kind <> 0'), subscription.body.index('data := decoded;'))
+        self.assertLess(request.body.index('reader.kind <> 0'), request.body.index('response := decoded;'))
 
 
 if __name__ == '__main__':
