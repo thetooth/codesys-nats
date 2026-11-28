@@ -1,11 +1,14 @@
 # NATS Client for CODESYS V3.5
 
+Vibe coded NATS client for CODESYS V3.5 and above. No additional licenses are required. And can be used as a translation layer to a larger MQTT network.
+
 The library uses one cyclic `Nats.FB_NatsConnection` for Core NATS publish, subscribe, and request/reply. The DUT generator creates strongly typed Structured Text blocks from your application structures and imports them through PLCopen XML.
 
 ## Install and run the example
 
 1. In CODESYS, install [Nats.library](dist/Nats.library) through **Tools → Library Repository**. Add **NATS Client** from **CODESYS NATS Project** in the application's Library Manager. The default namespace is `Nats`.
 2. Select the application and use **Project → Import PLCopenXML** to import [NatsDemo.xml](examples/NatsDemo.xml). It includes `ST_Telemetry`, `ST_Command`, the codecs, and all three demo blocks.
+<img src="import.png" alt="Click the Application item in the project tree before importing" width="200"/>
 3. Put the declaration and implementation from [PLC_PRG.st](examples/PLC_PRG.st) in a cyclic ST program. Set `serverAddress` and `serverPort` to the broker's IPv4 address and port as seen from the PLC. Run the program in a cyclic task.
 4. Once `connection.connected` is true, toggle `publishExecute` from false to true to publish `ST_Telemetry` on `plc.demo.telemetry`. Publish the JSON below to `plc.demo.command` to update `lastCommand`. Toggle `requestExecute` to send telemetry on `plc.demo.check`. A service subscribed to that subject can publish an `ST_Command` JSON object to the request's reply subject.
 
@@ -43,6 +46,75 @@ Call the connection first and each block once per scan in the same task. Pass th
 
 DUT fields map by name to case-sensitive JSON object keys. Supported fields are `BOOL`, `STRING` (UTF-8 bytes), signed and unsigned integers, IEC bit strings, finite `REAL` and `LREAL`, nested structures, and fixed-bound arrays. Array values appear in IEC index order beginning at the lower bound. Incoming objects require every declared field once, accept any field order, and ignore unknown fields. Malformed JSON, incorrect array lengths, overlong fields, and out-of-range values produce `JsonError`. The last decoded DUT remains available after an error. UTF-8 literals in PLC source require the project's UTF-8 STRING setting.
 
+## Use without generated DUTs
+
+Install the library as above, then call the methods on `Nats.FB_NatsConnection` directly. No generator or PLCopen XML import is needed. Use the library's `Nats.ST_NatsPayload` and `Nats.ST_NatsMessage` types to send and receive bytes; you handle serialization and decoding in your application.
+
+This cyclic ST program publishes a JSON string on a rising edge of `publishExecute` and receives raw messages on `plc.demo.command`. Set the broker address and give each PLC a unique `inboxId`.
+
+```iecst
+PROGRAM PLC_PRG
+VAR
+    connection : Nats.FB_NatsConnection;
+    payload : Nats.ST_NatsPayload;
+    message : Nats.ST_NatsMessage;
+    publishEdge : Standard.R_TRIG;
+    publishExecute : BOOL;
+    subscribeEnable : BOOL := TRUE;
+    received : BOOL;
+    sid : UDINT;
+    session : UDINT;
+    dropped : UDINT;
+    subscribeError : Nats.E_NatsError;
+    publishError : Nats.E_NatsError;
+    text : STRING(255) := '{"accepted":true,"detail":"Ready"}';
+    source : POINTER TO BYTE;
+    index : DINT;
+END_VAR
+
+// Call the connection first, once per scan in the same task.
+connection(enable := TRUE, address := '127.0.0.1', port := 4222,
+           inboxId := 'assembly-line-2');
+publishEdge(CLK := publishExecute);
+received := FALSE;
+
+// Subscription IDs belong to one connection session only.
+IF NOT connection.connected OR (session <> connection.epoch) THEN
+    sid := 0;
+END_IF;
+IF NOT subscribeEnable THEN
+    connection.Release(sid := sid, session := session);
+    sid := 0;
+ELSIF connection.connected THEN
+    IF sid = 0 THEN
+        subscribeError := connection.Subscribe(
+            subject := 'plc.demo.command', queueGroup := '', sid := sid);
+        IF subscribeError = Nats.E_NatsError.Ok THEN
+            session := connection.epoch;
+            dropped := 0;
+        END_IF;
+    END_IF;
+    received := connection.Take(sid := sid, session := session,
+                                message := message, dropped := dropped);
+END_IF;
+
+IF publishEdge.Q THEN
+    payload.length := Standard.LEN(text);
+    source := ADR(text);
+    FOR index := 0 TO payload.length - 1 DO
+        payload.bytes[index] := source[index];
+    END_FOR;
+    publishError := connection.Publish(subject := 'plc.demo.telemetry',
+                                       replyTo := '', payload := payload);
+END_IF;
+```
+
+`Publish` returns `Ok` when the complete message has entered the transmit queue. Check `publishError` for failures such as `Offline` or `Busy`; pulse `publishExecute` again to retry. Payloads contain up to 4,096 bytes, with the byte count in `length` and no required null terminator. Keep the length within the array bounds when filling a payload. JSON is optional at this level: you can send text or binary data. For hand-written JSON, the library also provides `Nats.FB_NatsJsonWriter` and `Nats.FB_NatsJsonReader`.
+
+When `received` is true, check `message.error` before using `message.payload.bytes[0..message.payload.length - 1]` (an empty payload has length zero). These bytes are not a null-terminated STRING. `message.subject` and `message.replyTo` identify the received message; respond by passing `message.replyTo` as the subject of `Publish`. Monitor `dropped` for mailbox overflow. The example retries subscription registration while connected and registers again after reconnecting. Call `Release(sid, session)` when a subscription is no longer needed.
+
+For request/reply, call `connection.Request(subject, payload, sid)` and, on `Ok`, save `connection.epoch` as the request's session. Poll `Take(sid, session, message, dropped)` each scan for the reply and check `message.error`, including `NoResponders`. Implement your own timeout and detect disconnection or an epoch change while waiting. Call `Release(sid, session)` after a reply, timeout, or cancellation to free the request's local subscription slot; `Request` sets up the private inbox but does not wait for a reply itself.
+
 ## Runtime scope and limits
 
 - Core NATS over unauthenticated IPv4 TCP. The target needs the CODESYS SysSocket runtime component. This release uses a single configured broker endpoint.
@@ -57,5 +129,3 @@ The [NATS wire protocol reference](https://docs.nats.io/reference/protocols/clie
 [dist/Nats.xml](dist/Nats.xml) is the CODESYS-exported source library in PLCopen XML. For a source import, add the `Standard`, `SysSocket`, `SysTypes2 Interfaces`, and `StringUtils` system libraries to the Library Manager. Generate application blocks with `--namespace ""` when importing the core directly into the application.
 
 The editable Structured Text is in [src](src). With the CODESYS Scripting add-on, run [build_codesys.py](tools/build_codesys.py) in the CODESYS IDE or through its `--runscript` command-line option. It checks the library and produces both distribution files. [verify_codesys.py](tools/verify_codesys.py) installs the built library into a temporary repository and builds the imported demo for Control Win V3 x64.
-
-The installed-library example and an XML source-import build for Control Win V3 x86 passed code generation with CODESYS V3.5 SP22 Patch 4. Live PLC-to-broker messaging remains unverified.
