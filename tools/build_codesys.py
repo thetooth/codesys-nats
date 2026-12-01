@@ -5,6 +5,7 @@ import traceback
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST = os.path.join(ROOT, "dist")
+VERSION = "1.0.0.1"
 
 
 def load_text(path):
@@ -46,7 +47,7 @@ def build(report):
     info = project.get_project_info()
     info.company = "CODESYS NATS Project"
     info.title = "NATS Client"
-    info.version = "1.0.0.0"
+    info.version = VERSION
     info.default_namespace = "Nats"
     manager = project.get_library_manager()
     for name in ("Standard", "SysSocket", "StringUtils"):

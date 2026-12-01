@@ -4,7 +4,7 @@ import sys
 import traceback
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from build_codesys import ROOT, DIST, load_text
+from build_codesys import ROOT, DIST, VERSION, load_text
 
 WORK = os.path.join(ROOT, ".verification")
 
@@ -25,7 +25,7 @@ def verify(report):
             application = device.create_application("Application")
         manager = application.get_library_manager()
         manager.add_placeholder("Standard", "Standard, * (System)")
-        manager.add_library("NATS Client, 1.0.0.0 (CODESYS NATS Project)")
+        manager.add_library("NATS Client, {} (CODESYS NATS Project)".format(VERSION))
         application.import_xml(os.path.join(ROOT, "examples", "NatsDemo.xml"))
         decl, impl = load_text(os.path.join(ROOT, "examples", "PLC_PRG.st"))
         existing = application.find("PLC_PRG")

@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <project xmlns="http://www.plcopen.org/xml/tc6_0200">
-  <fileHeader companyName="" productName="CODESYS" productVersion="CODESYS V3.5 SP22 Patch 4" creationDateTime="2026-11-28T12:32:26.9081347" />
-  <contentHeader name="NATS Client" version="1.0.0.0" modificationDateTime="2026-11-28T12:32:26.8650527" organization="CODESYS NATS Project">
+  <fileHeader companyName="" productName="CODESYS" productVersion="CODESYS V3.5 SP21 Patch 6" creationDateTime="2026-12-01T17:16:08.4008268" />
+  <contentHeader name="NATS Client" version="1.0.0.1" modificationDateTime="2026-12-01T17:16:08.3477927" organization="CODESYS NATS Project">
     <coordinateInfo>
       <fbd>
         <scaling x="1" y="1" />
@@ -20,7 +20,7 @@
           <property name="DefaultNamespace" type="string">Nats</property>
           <property name="Project" type="string">Nats</property>
           <property name="Title" type="string">NATS Client</property>
-          <property name="Version" type="version">1.0.0.0</property>
+          <property name="Version" type="version">1.0.0.1</property>
         </ProjectInformation>
       </data>
     </addData>
@@ -1563,6 +1563,11 @@ END_VAR</xhtml>
                       <derived name="SysSocket.SOCKADDRESS" />
                     </type>
                   </variable>
+                  <variable name="socketAddress">
+                    <type>
+                      <string />
+                    </type>
+                  </variable>
                   <variable name="nonblocking">
                     <type>
                       <DINT />
@@ -1577,6 +1582,7 @@ END_VAR</xhtml>
                         <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD PRIVATE OpenSocket
 VAR
     endpoint : SysSocket.SOCKADDRESS;
+    socketAddress : STRING;
     nonblocking : DINT := 1;
 END_VAR</xhtml>
                       </InterfaceAsPlainText>
@@ -1601,7 +1607,9 @@ IF (port = 0) OR NOT F_NatsSubject(inboxId, FALSE)
 END_IF;
 endpoint.sin_family := SysSocket.SOCKET_AF_INET;
 endpoint.sin_port := SysSocket.SysSockHtons(port);
-result := SysSocket.SysSockInetAddr(address, ADR(endpoint.sin_addr.ulAddr));
+// SysSockInetAddr takes a reference to a default-sized STRING.
+socketAddress := address;
+result := SysSocket.SysSockInetAddr(socketAddress, ADR(endpoint.sin_addr.ulAddr));
 IF result &lt;&gt; 0 THEN
     socketError := result;
     Disconnect(E_NatsError.InvalidConfiguration);
@@ -1637,6 +1645,7 @@ END_CASE;</xhtml>
                 <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD PRIVATE OpenSocket
 VAR
     endpoint : SysSocket.SOCKADDRESS;
+    socketAddress : STRING;
     nonblocking : DINT := 1;
 END_VAR</xhtml>
               </InterfaceAsPlainText>
@@ -4551,6 +4560,20 @@ END_VAR</xhtml>
               <addData />
             </Method>
           </data>
+          <data name="http://www.3s-software.com/plcopenxml/method" handleUnknown="implementation">
+            <Method name="Invalidate">
+              <interface />
+              <body>
+                <ST>
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">ok := FALSE;</xhtml>
+                </ST>
+              </body>
+              <InterfaceAsPlainText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Invalidate</xhtml>
+              </InterfaceAsPlainText>
+              <addData />
+            </Method>
+          </data>
           <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
             <InterfaceAsPlainText>
               <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION_BLOCK FB_NatsJsonWriter
@@ -5022,4 +5045,28 @@ END_VAR</xhtml>
   <instances>
     <configurations />
   </instances>
+  <addData>
+    <data name="http://www.3s-software.com/plcopenxml/libraries" handleUnknown="implementation">
+      <Libraries>
+        <Library Name="#Standard" Namespace="Standard" HideWhenReferencedAsDependency="false" PublishSymbolsInContainer="false" SystemLibrary="false" LinkAllContent="false" DefaultResolution="Standard, * (System)" />
+        <Library Name="#SysSocket" Namespace="SysSocket" HideWhenReferencedAsDependency="false" PublishSymbolsInContainer="false" SystemLibrary="false" LinkAllContent="false" DefaultResolution="SysSocket, * (System)" />
+        <Library Name="#StringUtils" Namespace="Stu" HideWhenReferencedAsDependency="false" PublishSymbolsInContainer="false" SystemLibrary="false" LinkAllContent="false" DefaultResolution="StringUtils, * (System)" />
+        <Library Name="SysTypes2 Interfaces, * (System)" Namespace="SysTypes" HideWhenReferencedAsDependency="false" PublishSymbolsInContainer="false" SystemLibrary="false" LinkAllContent="false" />
+        <PlaceholderRedirections>
+          <PlaceholderRedirection Placeholder="Standard" Redirection="Standard, 3.5.22.0 (System)" />
+          <PlaceholderRedirection Placeholder="CmpEventMgr" Redirection="CmpEventMgr, 3.5.17.0 (System)" />
+          <PlaceholderRedirection Placeholder="CmpApp" Redirection="CmpApp, 3.5.21.0 (System)" />
+          <PlaceholderRedirection Placeholder="CmpEventMgr Implementation" Redirection="CmpEventMgr Implementation, 3.5.17.0 (System)" />
+          <PlaceholderRedirection Placeholder="SysMem" Redirection="SysMem, 3.5.17.0 (System)" />
+          <PlaceholderRedirection Placeholder="StringUtils" Redirection="StringUtils, 3.5.22.0 (System)" />
+          <PlaceholderRedirection Placeholder="SysSocket" Redirection="SysSocket, 3.5.19.0 (System)" />
+          <PlaceholderRedirection Placeholder="SysTimeRtc" Redirection="SysTimeRtc, 3.5.22.0 (System)" />
+          <PlaceholderRedirection Placeholder="SysTimeCore" Redirection="SysTimeCore, 3.5.17.0 (System)" />
+          <PlaceholderRedirection Placeholder="Component Manager" Redirection="Component Manager, 3.5.21.0 (System)" />
+          <PlaceholderRedirection Placeholder="SysSocket Implementation" Redirection="SysSocket Implementation, 3.5.22.0 (System)" />
+        </PlaceholderRedirections>
+        <addData />
+      </Libraries>
+    </data>
+  </addData>
 </project>

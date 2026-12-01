@@ -1,6 +1,7 @@
 METHOD PRIVATE OpenSocket
 VAR
     endpoint : SysSocket.SOCKADDRESS;
+    socketAddress : STRING;
     nonblocking : DINT := 1;
 END_VAR
 // IMPLEMENTATION
@@ -14,7 +15,9 @@ IF (port = 0) OR NOT F_NatsSubject(inboxId, FALSE)
 END_IF;
 endpoint.sin_family := SysSocket.SOCKET_AF_INET;
 endpoint.sin_port := SysSocket.SysSockHtons(port);
-result := SysSocket.SysSockInetAddr(address, ADR(endpoint.sin_addr.ulAddr));
+// SysSockInetAddr takes a reference to a default-sized STRING.
+socketAddress := address;
+result := SysSocket.SysSockInetAddr(socketAddress, ADR(endpoint.sin_addr.ulAddr));
 IF result <> 0 THEN
     socketError := result;
     Disconnect(E_NatsError.InvalidConfiguration);

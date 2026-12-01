@@ -294,7 +294,7 @@ class Codec:
                     continue
                 seen.add(value)
                 self.emit(f"    {enumeration.name}.{key}: json.Raw('\"{key}\"');")
-            self.emit("ELSE", "    json.ok := FALSE;", "END_CASE;")
+            self.emit("ELSE", "    json.Invalidate();", "END_CASE;")
         else:
             for index, (key, _) in enumerate(enumeration.members):
                 self.emit(f"{'IF' if index == 0 else 'ELSIF'} json.KeyEquals('{key}') THEN",

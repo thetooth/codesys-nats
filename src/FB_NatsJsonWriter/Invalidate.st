@@ -1,0 +1,3 @@
+METHOD Invalidate
+// IMPLEMENTATION
+ok := FALSE;
