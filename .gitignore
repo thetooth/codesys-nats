@@ -10,3 +10,5 @@ dist/verification.log
 *.opt
 *.precompilecache
 .verification/
+.*/
+tests/

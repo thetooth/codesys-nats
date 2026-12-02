@@ -1,0 +1,6 @@
+{
+  "title": "NATS Client",
+  "company": "CODESYS NATS Project",
+  "version": "1.0.0.1",
+  "defaultNamespace": "Nats"
+}

@@ -1,0 +1,31 @@
+{
+  "references": {
+    "Standard": {
+      "$type": "ManagedLibrary",
+      "libraryId": "Standard, * (System)"
+    },
+    "SysSocket": {
+      "$type": "ManagedLibrary",
+      "libraryId": "SysSocket, * (System)"
+    },
+    "Stu": {
+      "$type": "ManagedLibrary",
+      "libraryId": "StringUtils, * (System)"
+    },
+    "SysTypes": {
+      "$type": "ManagedLibrary",
+      "libraryId": "SysTypes2 Interfaces, * (System)"
+    }
+  },
+  "placeholderOverrides": {
+    "SysSocket Implementation": "SysSocket Implementation, * (System)",
+    "SysMem": "SysMem, * (System)",
+    "SysTimeRtc": "SysTimeRtc, * (System)",
+    "Component Manager": "Component Manager, * (System)",
+    "SysTimeCore": "SysTimeCore, * (System)",
+    "CmpEventMgr": "CmpEventMgr, * (System)",
+    "CmpApp": "CmpApp, * (System)",
+    "CmpEventMgr Implementation": "CmpEventMgr Implementation, * (System)"
+  },
+  "libraryParameters": {}
+}

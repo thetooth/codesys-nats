@@ -537,6 +537,31 @@ def write_xml(path, structures, pous):
     ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
 
 
+def write_c4(directory, structures, pous):
+    directory.mkdir(parents=True, exist_ok=True)
+    for structure in structures:
+        extension = "enum" if isinstance(structure, Enum) else "struct"
+        (directory / f"{structure.name}.{extension}").write_text(
+            structure.declaration.rstrip() + "\n", encoding="utf-8")
+
+    sections = {"inputVars": "VAR_INPUT", "inOutVars": "VAR_IN_OUT",
+                "outputVars": "VAR_OUTPUT", "localVars": "VAR"}
+    for pou in pous:
+        kind, extension = ("FUNCTION", "fn.st") if pou.kind == "function" else ("FUNCTION_BLOCK", "fb.st")
+        result = f" : {pou.return_type}" if pou.return_type else ""
+        lines = [f"{kind} {pou.name}{result}"]
+        for section, keyword in sections.items():
+            variables = pou.sections.get(section)
+            if variables:
+                lines.append(keyword)
+                for name, data_type, *initial in variables:
+                    assignment = f" := {initial[0]}" if initial else ""
+                    lines.append(f"    {name} : {data_type}{assignment};")
+                lines.append("END_VAR")
+        lines.extend(["", pou.body, f"END_{kind}", ""])
+        (directory / f"{pou.name}.{extension}").write_text("\n".join(lines), encoding="utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dut", nargs="+", type=Path, help="files containing CODESYS STRUCT or enum declarations")
@@ -562,6 +587,7 @@ def main():
         pous.extend(endpoint_blocks(args.name, send.name, receive.name, ns))
         selected = [structs[key] for key in dict.fromkeys([*send_deps, *receive_deps])]
         write_xml(args.output, selected if args.include_duts else (), pous)
+        write_c4(args.output.parent / "Library", selected, pous)
     except (OSError, KeyError, ValueError) as error:
         parser.error(str(error))
 
