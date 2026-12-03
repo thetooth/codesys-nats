@@ -72,7 +72,7 @@ TYPE Outer : STRUCT commands : ARRAY[-1..1] OF e; child : Inner; END_STRUCT END_
             declaration = root.find(".//p:dataType[@name='E']//{http://www.w3.org/1999/xhtml}xhtml", ns).text
             self.assertIn(') DINT;\nEND_TYPE', declaration)
             self.assertEqual(self.parse(declaration)['e'].members, types['e'].members)
-            self.assertIsNotNone(root.find(".//p:pou[@name='FB_NatsRequest_Example']", ns))
+            self.assertIsNotNone(root.find(".//p:pou[@name='Request_Example']", ns))
 
     def test_invalid_enums(self):
         for body in ('', 'Start,,Stop', 'Start, start', 'Start := 32768',
@@ -111,7 +111,7 @@ END_STRUCT END_TYPE''')
             root = ET.parse(output).getroot()
             declaration = root.find('.//{http://www.w3.org/1999/xhtml}xhtml').text
             self.assertEqual(declaration, command.declaration)
-        self.assertIn('F_NatsRead_Command := seen3;', reader.body)
+        self.assertIn('Read_Command := seen3;', reader.body)
 
     def test_optional_annotations(self):
         types = self.parse('''TYPE Command : STRUCT
@@ -127,7 +127,7 @@ END_STRUCT END_TYPE''')
         reader = Codec('read', types, '').object(command)
         flags = [name for name, kind in reader.sections['localVars'] if name.startswith('seen')]
         self.assertEqual(reader.body.splitlines()[-1],
-                         f'F_NatsRead_Command := {flags[2]} AND {flags[3]};')
+                         f'Read_Command := {flags[2]} AND {flags[3]};')
         # Optional fields still reject duplicates and validate any supplied value.
         for flag in flags:
             self.assertIn(f'IF {flag} THEN RETURN; END_IF;', reader.body)
@@ -144,15 +144,15 @@ TYPE Outer : STRUCT {attribute 'optional'} child : Inner; name : STRING; END_STR
 TYPE OptionalOnly : STRUCT {attribute 'optional'} value : INT; END_STRUCT END_TYPE''')
         for key in ('inner', 'outer'):
             strict = Codec('read', types, '').object(types[key]).body
-            self.assertNotEqual(strict.splitlines()[-1], f'F_NatsRead_{types[key].name} := TRUE;')
+            self.assertNotEqual(strict.splitlines()[-1], f'Read_{types[key].name} := TRUE;')
             self.assertIn('IF json.kind <> 125 THEN RETURN; END_IF;', strict)
             self.assertIn('IF json.kind <> 115 THEN RETURN; END_IF;', strict)
         outer = Codec('read', types, '').object(types['outer'])
         flags = [name for name, _ in outer.sections['localVars'] if name.startswith('seen')]
-        self.assertEqual(outer.body.splitlines()[-1], f'F_NatsRead_Outer := {flags[1]};')
-        self.assertIn('NOT F_NatsRead_Inner(json, data.child)', outer.body)
+        self.assertEqual(outer.body.splitlines()[-1], f'Read_Outer := {flags[1]};')
+        self.assertIn('NOT Read_Inner(json, data.child)', outer.body)
         self.assertEqual(Codec('read', types, '').object(types['optionalonly']).body.splitlines()[-1],
-                         'F_NatsRead_OptionalOnly := TRUE;')
+                         'Read_OptionalOnly := TRUE;')
 
     def test_endpoint_decode_starts_from_last_success(self):
         subscription, _, request = endpoint_blocks('Demo', 'Command', 'Command', 'Nats.')

@@ -233,7 +233,7 @@ class Codec:
                 # Bit strings' standard conversion can use hexadecimal notation.
                 self.emit(f"json.Raw(ULINT_TO_STRING(TO_ULINT({field})));")
             else:
-                self.emit(f"F_NatsWrite_{self.structs[name.lower()].name}(json, {field});")
+                self.emit(f"Write_{self.structs[name.lower()].name}(json, {field});")
         elif name == "BOOL":
             self.emit(fail_if("(json.kind <> 102) AND (json.kind <> 116)"),
                       f"{field} := json.kind = 116;", "json.Next();")
@@ -253,7 +253,7 @@ class Codec:
             self.emit(fail_if(f"NOT json.GetReal(LREAL#{FLOAT[name]}, {temp})"),
                       f"{field} := TO_{name}({temp});")
         else:
-            self.emit(fail_if(f"NOT F_NatsRead_{self.structs[name.lower()].name}(json, {field})"))
+            self.emit(fail_if(f"NOT Read_{self.structs[name.lower()].name}(json, {field})"))
 
     def array(self, data_type, field, indices):
         if len(indices) == len(data_type.bounds):
@@ -303,7 +303,7 @@ class Codec:
 
     def object(self, structure):
         writing = self.mode == "write"
-        name = f"F_Nats{'Write' if writing else 'Read'}_{structure.name}"
+        name = f"{'Write' if writing else 'Read'}_{structure.name}"
         if isinstance(structure, Enum):
             self.emit(f"{name} := FALSE;")
             self.enumeration(structure, 'data')
@@ -342,36 +342,36 @@ class Codec:
             self.emit("END_WHILE;", fail_if("json.kind <> 125"), "json.Next();")
             self.emit(f"{name} := " + (" AND ".join(seen) or "TRUE") + ";")
         return Pou(name, "function", "BOOL", {
-            "inOutVars": [("json", self.ns + ("FB_NatsJsonWriter" if writing else "FB_NatsJsonReader")),
+            "inOutVars": [("json", self.ns + ("JsonWriter" if writing else "JsonReader")),
                           ("data", structure.name)],
             "localVars": self.locals,
         }, "\n".join(self.lines))
 
 
 def endpoint_blocks(symbol, send, receive, ns):
-    error = ns + "E_NatsError"
-    common = [("connection", ns + "FB_NatsConnection")]
+    error = ns + "ErrorCode"
+    common = [("connection", ns + "Connection")]
     subject = ("subject", "STRING(120)")
     trigger = [("execute", "BOOL"), subject]
     controls = [("done", "BOOL"), ("error", error)]
     edge = [("previousExecute", "BOOL"), ("rising", "BOOL")]
-    payload = [("payload", ns + "ST_NatsPayload"), ("writer", ns + "FB_NatsJsonWriter")]
-    mailbox = [("sid", "UDINT"), ("session", "UDINT"), ("message", ns + "ST_NatsMessage"),
-               ("reader", ns + "FB_NatsJsonReader"), ("decoded", receive)]
+    payload = [("payload", ns + "Payload"), ("writer", ns + "JsonWriter")]
+    mailbox = [("sid", "UDINT"), ("session", "UDINT"), ("message", ns + "Message"),
+               ("reader", ns + "JsonReader"), ("decoded", receive)]
     begin_edge = f"""rising := execute AND NOT previousExecute;
 previousExecute := execute;
 done := FALSE;"""
     encode = f"""writer.Attach(ADR(payload));
-IF NOT F_NatsWrite_{send}(writer, data) THEN
+IF NOT Write_{send}(writer, data) THEN
     error := {error}.JsonError;
     RETURN;
 END_IF;"""
     decode = f"""reader.Attach(ADR(message.payload));
-IF NOT F_NatsRead_{receive}(reader, decoded) OR (reader.kind <> 0) THEN
+IF NOT Read_{receive}(reader, decoded) OR (reader.kind <> 0) THEN
     error := {error}.JsonError;
     RETURN;
 END_IF;"""
-    yield Pou(f"FB_NatsSubscription_{symbol}", "functionBlock", "", {
+    yield Pou(f"Subscription_{symbol}", "functionBlock", "", {
         "inputVars": [("enable", "BOOL"), subject, ("queueGroup", "STRING(120)")],
         "inOutVars": common,
         "outputVars": [("active", "BOOL"), ("received", "BOOL"), ("data", receive),
@@ -411,7 +411,7 @@ receivedSubject := message.subject;
 replyTo := message.replyTo;
 received := TRUE;""")
 
-    yield Pou(f"FB_NatsPublish_{symbol}", "functionBlock", "", {
+    yield Pou(f"Publish_{symbol}", "functionBlock", "", {
         "inputVars": [*trigger, ("replyTo", "STRING(120)")],
         "inOutVars": [*common, ("data", send)],
         "outputVars": controls,
@@ -422,7 +422,7 @@ IF NOT rising THEN RETURN; END_IF;
 error := connection.Publish(subject, replyTo, payload);
 done := error = {error}.Ok;""")
 
-    yield Pou(f"FB_NatsRequest_{symbol}", "functionBlock", "", {
+    yield Pou(f"Request_{symbol}", "functionBlock", "", {
         "inputVars": [*trigger, ("timeout", "TIME", "T#2S")],
         "inOutVars": [*common, ("data", send)],
         "outputVars": [("busy", "BOOL"), *controls, ("response", receive)],

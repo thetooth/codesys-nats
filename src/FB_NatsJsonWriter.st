@@ -1,8 +1,0 @@
-FUNCTION_BLOCK FB_NatsJsonWriter
-VAR_OUTPUT
-    ok : BOOL;
-END_VAR
-VAR
-    document : POINTER TO ST_NatsPayload;
-END_VAR
-// IMPLEMENTATION

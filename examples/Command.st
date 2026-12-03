@@ -1,4 +1,4 @@
-TYPE ST_Command :
+TYPE Command :
 STRUCT
     accepted : BOOL;
     detail : STRING(120);

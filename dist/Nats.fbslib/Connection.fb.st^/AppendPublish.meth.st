@@ -1,0 +1,15 @@
+METHOD PRIVATE AppendPublish
+VAR_INPUT
+    header : STRING(255);
+END_VAR
+VAR_IN_OUT
+    payload : Payload;
+END_VAR
+VAR
+    trailer : STRING(2) := '$R$N';
+END_VAR
+
+AppendBytes(ADR(header), Standard.LEN(header));
+AppendBytes(ADR(payload.bytes), payload.length);
+AppendBytes(ADR(trailer), 2);
+END_METHOD

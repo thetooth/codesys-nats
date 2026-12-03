@@ -1,0 +1,17 @@
+METHOD Attach
+VAR_INPUT
+    source : POINTER TO Payload;
+END_VAR
+
+document := source;
+cursor := 0;
+IF source = 0 THEN
+    Next();
+    RETURN;
+END_IF;
+endOffset := source^.length;
+IF (endOffset < 0) OR (endOffset > 4096) THEN
+    document := 0;
+END_IF;
+Next();
+END_METHOD

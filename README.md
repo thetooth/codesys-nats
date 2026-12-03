@@ -1,17 +1,26 @@
-# NATS Client for CODESYS V3.5
+# NATS Client for CODESYS
 
-Vibe coded NATS client for CODESYS V3.5 and above. No additional licenses are required. And can be used as a translation layer to a larger MQTT network.
+Vibe coded NATS client for CODESYS V3.5 and 4. No additional licenses are required. And can be used as a translation layer to a larger MQTT network.
 
-The library uses one cyclic `Nats.FB_NatsConnection` for Core NATS publish, subscribe, and request/reply. The DUT generator creates strongly typed Structured Text blocks from your application structures and imports them through PLCopen XML.
+The library uses one cyclic `Nats.Connection` for Core NATS publish, subscribe, and request/reply. The DUT generator creates strongly typed Structured Text blocks from your application structures and imports them through PLCopen XML.
 
 ## Install and run the example
 
+### CODESYS 4
+
+1. In CODESYS, install the source library project by opening Libraries.json. Click add library, then add library project. Find the `Nats.fbslib` folder in dist and enter the namespace of `Nats` or whatever you prefer.
+2. In the project tree, right click the imported library and choose `Resolve Libraries`, this creates the library cache and resolves the missing system libraries.
+3. Put the declaration and implementation from [PLC_PRG.st](examples/PLC_PRG.st) in a cyclic ST program. Set `serverAddress` and `serverPort` to the broker's IPv4 address and port as seen from the PLC. Run the program in a cyclic task.
+4. Once `connection.connected` is true, toggle `publishExecute` from false to true to publish `Telemetry` on `plc.demo.telemetry`. Publish the JSON below to `plc.demo.command` to update `lastCommand`. Toggle `requestExecute` to send telemetry on `plc.demo.check`. A service subscribed to that subject can publish an `Command` JSON object to the request's reply subject.
+
+### CODESYS V3.5
+
 1. In CODESYS, install [Nats.library](dist/Nats.library) through **Tools → Library Repository**. Add **NATS Client** from **CODESYS NATS Project** in the application's Library Manager. The default namespace is `Nats`.
-2. Select the application and use **Project → Import PLCopenXML** to import [NatsDemo.xml](examples/NatsDemo.xml). It includes `ST_Telemetry`, `ST_Command`, the codecs, and all three demo blocks.
+2. Select the application and use **Project → Import PLCopenXML** to import [NatsDemo.xml](examples/NatsDemo.xml). It includes `Telemetry`, `Command`, the codecs, and all three demo blocks.
 
    <img src="import.png" alt="Click the Application item in the project tree before importing" width="200"/>
-4. Put the declaration and implementation from [PLC_PRG.st](examples/PLC_PRG.st) in a cyclic ST program. Set `serverAddress` and `serverPort` to the broker's IPv4 address and port as seen from the PLC. Run the program in a cyclic task.
-5. Once `connection.connected` is true, toggle `publishExecute` from false to true to publish `ST_Telemetry` on `plc.demo.telemetry`. Publish the JSON below to `plc.demo.command` to update `lastCommand`. Toggle `requestExecute` to send telemetry on `plc.demo.check`. A service subscribed to that subject can publish an `ST_Command` JSON object to the request's reply subject.
+3. Put the declaration and implementation from [PLC_PRG.st](examples/PLC_PRG.st) in a cyclic ST program. Set `serverAddress` and `serverPort` to the broker's IPv4 address and port as seen from the PLC. Run the program in a cyclic task.
+4. Once `connection.connected` is true, toggle `publishExecute` from false to true to publish `Telemetry` on `plc.demo.telemetry`. Publish the JSON below to `plc.demo.command` to update `lastCommand`. Toggle `requestExecute` to send telemetry on `plc.demo.check`. A service subscribed to that subject can publish an `Command` JSON object to the request's reply subject.
 
 ```json
 {"accepted":true,"detail":"Ready"}
@@ -32,16 +41,16 @@ The [CODESYS PLCopen XML import instructions](https://content.helpme-codesys.com
 Save each relevant structure or enum `TYPE … END_TYPE` declaration to a text file. Supply the declarations for any nested structures and enum fields too. Run the generator with Python 3.9 or later.
 
 ```powershell
-python tools/generate_dut.py examples/Telemetry.st examples/Command.st --send ST_Telemetry --receive ST_Command --name Demo --output Demo.xml
+python tools/generate_dut.py examples/Telemetry.st examples/Command.st --send Telemetry --receive Command --name Demo --output Demo.xml
 ```
 
 Import the resulting XML into the application that contains the DUTs. Add `--include-duts` to include the structures and enums in a fresh application. Omit `--receive` to use the same DUT in both directions. Regenerate after changing the DUT declarations. If multiple generated sets use the same DUT, they can share its generated codec POUs.
 
 | Block | Inputs and results |
 | --- | --- |
-| `FB_NatsSubscription_Demo` | Enable with `subject` and optional `queueGroup`. The receive DUT is available on `data` when `received` is true. `receivedSubject` and `replyTo` belong to that message. `active` means the subscription is queued on the current session. |
-| `FB_NatsPublish_Demo` | Pass the send DUT in `data` and pulse `execute`. `done` means the full publish was accepted into the connection's transmit queue. Set optional `replyTo` to attach a reply subject, or use a received message's reply subject as `subject` when sending a response. |
-| `FB_NatsRequest_Demo` | Pass the send DUT in `data` and pulse `execute`. The block subscribes to a private inbox and waits up to `timeout`. `busy` stays true while waiting. `done` pulses when the receive DUT is available on `response`. |
+| `Subscription_Demo` | Enable with `subject` and optional `queueGroup`. The receive DUT is available on `data` when `received` is true. `receivedSubject` and `replyTo` belong to that message. `active` means the subscription is queued on the current session. |
+| `Publish_Demo` | Pass the send DUT in `data` and pulse `execute`. `done` means the full publish was accepted into the connection's transmit queue. Set optional `replyTo` to attach a reply subject, or use a received message's reply subject as `subject` when sending a response. |
+| `Request_Demo` | Pass the send DUT in `data` and pulse `execute`. The block subscribes to a private inbox and waits up to `timeout`. `busy` stays true while waiting. `done` pulses when the receive DUT is available on `response`. |
 
 Call the connection first and each block once per scan in the same task. Pass the same connection instance as `connection := connection` to every call. Assign each PLC a unique `inboxId` such as `assembly-line-2`. Toggle the connection's `enable` input to apply address changes. The connection reconnects automatically while enabled, and enabled subscriptions re-register. In-flight requests finish with `Offline` when their session is lost. A full transmit queue reports `Busy` and a full subscription table reports `NoSlot`. Owners can issue another rising edge when appropriate. On brokers that support headers, a missing responder reports `NoResponders`. A silent responder produces `Timeout`.
 
@@ -73,16 +82,16 @@ Omitted fields retain their values from the last successfully decoded message (o
 
 ## Use without generated DUTs
 
-Install the library as above, then call the methods on `Nats.FB_NatsConnection` directly. No generator or PLCopen XML import is needed. Use the library's `Nats.ST_NatsPayload` and `Nats.ST_NatsMessage` types to send and receive bytes; you handle serialization and decoding in your application.
+Install the library as above, then call the methods on `Nats.Connection` directly. No generator or PLCopen XML import is needed. Use the library's `Nats.Payload` and `Nats.Message` types to send and receive bytes; you handle serialization and decoding in your application.
 
 This cyclic ST program publishes a JSON string on a rising edge of `publishExecute` and receives raw messages on `plc.demo.command`. Set the broker address and give each PLC a unique `inboxId`.
 
 ```iecst
 PROGRAM PLC_PRG
 VAR
-    connection : Nats.FB_NatsConnection;
-    payload : Nats.ST_NatsPayload;
-    message : Nats.ST_NatsMessage;
+    connection : Nats.Connection;
+    payload : Nats.Payload;
+    message : Nats.Message;
     publishEdge : Standard.R_TRIG;
     publishExecute : BOOL;
     subscribeEnable : BOOL := TRUE;
@@ -90,8 +99,8 @@ VAR
     sid : UDINT;
     session : UDINT;
     dropped : UDINT;
-    subscribeError : Nats.E_NatsError;
-    publishError : Nats.E_NatsError;
+    subscribeError : Nats.ErrorCode;
+    publishError : Nats.ErrorCode;
     text : STRING(255) := '{"accepted":true,"detail":"Ready"}';
     source : POINTER TO BYTE;
     index : DINT;
@@ -114,7 +123,7 @@ ELSIF connection.connected THEN
     IF sid = 0 THEN
         subscribeError := connection.Subscribe(
             subject := 'plc.demo.command', queueGroup := '', sid := sid);
-        IF subscribeError = Nats.E_NatsError.Ok THEN
+        IF subscribeError = Nats.ErrorCode.Ok THEN
             session := connection.epoch;
             dropped := 0;
         END_IF;
@@ -134,7 +143,7 @@ IF publishEdge.Q THEN
 END_IF;
 ```
 
-`Publish` returns `Ok` when the complete message has entered the transmit queue. Check `publishError` for failures such as `Offline` or `Busy`; pulse `publishExecute` again to retry. Payloads contain up to 4,096 bytes, with the byte count in `length` and no required null terminator. Keep the length within the array bounds when filling a payload. JSON is optional at this level: you can send text or binary data. For hand-written JSON, the library also provides `Nats.FB_NatsJsonWriter` and `Nats.FB_NatsJsonReader`.
+`Publish` returns `Ok` when the complete message has entered the transmit queue. Check `publishError` for failures such as `Offline` or `Busy`; pulse `publishExecute` again to retry. Payloads contain up to 4,096 bytes, with the byte count in `length` and no required null terminator. Keep the length within the array bounds when filling a payload. JSON is optional at this level: you can send text or binary data. For hand-written JSON, the library also provides `Nats.JsonWriter` and `Nats.JsonReader`.
 
 When `received` is true, check `message.error` before using `message.payload.bytes[0..message.payload.length - 1]` (an empty payload has length zero). These bytes are not a null-terminated STRING. `message.subject` and `message.replyTo` identify the received message; respond by passing `message.replyTo` as the subject of `Publish`. Monitor `dropped` for mailbox overflow. The example retries subscription registration while connected and registers again after reconnecting. Call `Release(sid, session)` when a subscription is no longer needed.
 

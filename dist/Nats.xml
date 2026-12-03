@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <project xmlns="http://www.plcopen.org/xml/tc6_0200">
-  <fileHeader companyName="" productName="CODESYS" productVersion="CODESYS V3.5 SP21 Patch 6" creationDateTime="2026-12-01T17:16:08.4008268" />
-  <contentHeader name="NATS Client" version="1.0.0.1" modificationDateTime="2026-12-01T17:16:08.3477927" organization="CODESYS NATS Project">
+  <fileHeader companyName="" productName="CODESYS" productVersion="CODESYS V3.5 SP21 Patch 6" creationDateTime="2026-12-03T10:27:01.4705487" />
+  <contentHeader name="NATS Client" version="1.0.0.1" modificationDateTime="2026-12-03T10:27:01.4235923" organization="CODESYS NATS Project">
     <coordinateInfo>
       <fbd>
         <scaling x="1" y="1" />
@@ -27,7 +27,7 @@
   </contentHeader>
   <types>
     <dataTypes>
-      <dataType name="E_NatsError">
+      <dataType name="ErrorCode">
         <baseType>
           <enum>
             <values>
@@ -52,7 +52,7 @@
         <addData>
           <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
             <InterfaceAsPlainText>
-              <xhtml xmlns="http://www.w3.org/1999/xhtml">TYPE E_NatsError :
+              <xhtml xmlns="http://www.w3.org/1999/xhtml">TYPE ErrorCode :
 (
     Ok,
     Offline,
@@ -75,7 +75,7 @@ END_TYPE</xhtml>
           </data>
         </addData>
       </dataType>
-      <dataType name="ST_NatsMessage">
+      <dataType name="Message">
         <baseType>
           <struct>
             <variable name="subject">
@@ -90,12 +90,12 @@ END_TYPE</xhtml>
             </variable>
             <variable name="error">
               <type>
-                <derived name="E_NatsError" />
+                <derived name="ErrorCode" />
               </type>
             </variable>
             <variable name="payload">
               <type>
-                <derived name="ST_NatsPayload" />
+                <derived name="Payload" />
               </type>
             </variable>
           </struct>
@@ -103,19 +103,19 @@ END_TYPE</xhtml>
         <addData>
           <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
             <InterfaceAsPlainText>
-              <xhtml xmlns="http://www.w3.org/1999/xhtml">TYPE ST_NatsMessage :
+              <xhtml xmlns="http://www.w3.org/1999/xhtml">TYPE Message :
 STRUCT
     subject : STRING(120);
     replyTo : STRING(120);
-    error : E_NatsError;
-    payload : ST_NatsPayload;
+    error : ErrorCode;
+    payload : Payload;
 END_STRUCT
 END_TYPE</xhtml>
             </InterfaceAsPlainText>
           </data>
         </addData>
       </dataType>
-      <dataType name="ST_NatsPayload">
+      <dataType name="Payload">
         <baseType>
           <struct>
             <variable name="length">
@@ -138,7 +138,7 @@ END_TYPE</xhtml>
         <addData>
           <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
             <InterfaceAsPlainText>
-              <xhtml xmlns="http://www.w3.org/1999/xhtml">TYPE ST_NatsPayload :
+              <xhtml xmlns="http://www.w3.org/1999/xhtml">TYPE Payload :
 STRUCT
     length : DINT;
     bytes : ARRAY [0..4095] OF BYTE;
@@ -148,7 +148,7 @@ END_TYPE</xhtml>
           </data>
         </addData>
       </dataType>
-      <dataType name="ST_NatsSlot">
+      <dataType name="Slot">
         <baseType>
           <struct>
             <variable name="sid">
@@ -181,7 +181,7 @@ END_TYPE</xhtml>
                 <array>
                   <dimension lower="0" upper="1" />
                   <baseType>
-                    <derived name="ST_NatsMessage" />
+                    <derived name="Message" />
                   </baseType>
                 </array>
               </type>
@@ -191,14 +191,14 @@ END_TYPE</xhtml>
         <addData>
           <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
             <InterfaceAsPlainText>
-              <xhtml xmlns="http://www.w3.org/1999/xhtml">TYPE ST_NatsSlot :
+              <xhtml xmlns="http://www.w3.org/1999/xhtml">TYPE Slot :
 STRUCT
     sid : UDINT;
     closing : BOOL;
     head : DINT;
     count : DINT;
     dropped : UDINT;
-    messages : ARRAY [0..1] OF ST_NatsMessage;
+    messages : ARRAY [0..1] OF Message;
 END_STRUCT
 END_TYPE</xhtml>
             </InterfaceAsPlainText>
@@ -207,7 +207,63 @@ END_TYPE</xhtml>
       </dataType>
     </dataTypes>
     <pous>
-      <pou name="FB_NatsConnection" pouType="functionBlock">
+      <pou name="ByteLength" pouType="function">
+        <interface>
+          <returnType>
+            <DINT />
+          </returnType>
+          <inputVars>
+            <variable name="source">
+              <type>
+                <pointer>
+                  <baseType>
+                    <BYTE />
+                  </baseType>
+                </pointer>
+              </type>
+            </variable>
+            <variable name="capacity">
+              <type>
+                <DINT />
+              </type>
+            </variable>
+            <addData>
+              <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
+                <InterfaceAsPlainText>
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION ByteLength : DINT
+VAR_INPUT
+    source : POINTER TO BYTE;
+    capacity : DINT;
+END_VAR</xhtml>
+                </InterfaceAsPlainText>
+              </data>
+            </addData>
+          </inputVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">ByteLength := 0;
+WHILE ByteLength &lt; capacity DO
+    IF source[ByteLength] = 0 THEN
+        RETURN;
+    END_IF;
+    ByteLength := ByteLength + 1;
+END_WHILE;</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
+            <InterfaceAsPlainText>
+              <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION ByteLength : DINT
+VAR_INPUT
+    source : POINTER TO BYTE;
+    capacity : DINT;
+END_VAR</xhtml>
+            </InterfaceAsPlainText>
+          </data>
+        </addData>
+      </pou>
+      <pou name="Connection" pouType="functionBlock">
         <interface>
           <inputVars>
             <variable name="enable">
@@ -274,7 +330,7 @@ END_TYPE</xhtml>
             <addData>
               <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
                 <InterfaceAsPlainText>
-                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION_BLOCK FB_NatsConnection
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION_BLOCK Connection
 VAR_INPUT
     enable : BOOL;
     address : STRING(15) := '127.0.0.1';
@@ -288,7 +344,7 @@ END_VAR
 VAR_OUTPUT
     connected : BOOL;
     epoch : UDINT;
-    error : E_NatsError;
+    error : ErrorCode;
     socketError : UDINT;
     serverError : STRING(255);
 END_VAR
@@ -317,8 +373,8 @@ VAR
     frameHeaderBytes : DINT;
     frameTrailer : DINT;
     statusLine : STRING(12);
-    frame : ST_NatsMessage;
-    slots : ARRAY [1..8] OF ST_NatsSlot;
+    frame : Message;
+    slots : ARRAY [1..8] OF Slot;
     nextSid : UDINT;
     serverMax : DINT;
     inboxBase : STRING(100);
@@ -340,7 +396,7 @@ END_VAR</xhtml>
             </variable>
             <variable name="error">
               <type>
-                <derived name="E_NatsError" />
+                <derived name="ErrorCode" />
               </type>
             </variable>
             <variable name="socketError">
@@ -356,7 +412,7 @@ END_VAR</xhtml>
             <addData>
               <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
                 <InterfaceAsPlainText>
-                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION_BLOCK FB_NatsConnection
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION_BLOCK Connection
 VAR_INPUT
     enable : BOOL;
     address : STRING(15) := '127.0.0.1';
@@ -370,7 +426,7 @@ END_VAR
 VAR_OUTPUT
     connected : BOOL;
     epoch : UDINT;
-    error : E_NatsError;
+    error : ErrorCode;
     socketError : UDINT;
     serverError : STRING(255);
 END_VAR
@@ -399,8 +455,8 @@ VAR
     frameHeaderBytes : DINT;
     frameTrailer : DINT;
     statusLine : STRING(12);
-    frame : ST_NatsMessage;
-    slots : ARRAY [1..8] OF ST_NatsSlot;
+    frame : Message;
+    slots : ARRAY [1..8] OF Slot;
     nextSid : UDINT;
     serverMax : DINT;
     inboxBase : STRING(100);
@@ -545,7 +601,7 @@ END_VAR</xhtml>
             </variable>
             <variable name="frame">
               <type>
-                <derived name="ST_NatsMessage" />
+                <derived name="Message" />
               </type>
             </variable>
             <variable name="slots">
@@ -553,7 +609,7 @@ END_VAR</xhtml>
                 <array>
                   <dimension lower="1" upper="8" />
                   <baseType>
-                    <derived name="ST_NatsSlot" />
+                    <derived name="Slot" />
                   </baseType>
                 </array>
               </type>
@@ -576,7 +632,7 @@ END_VAR</xhtml>
             <addData>
               <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
                 <InterfaceAsPlainText>
-                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION_BLOCK FB_NatsConnection
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION_BLOCK Connection
 VAR_INPUT
     enable : BOOL;
     address : STRING(15) := '127.0.0.1';
@@ -590,7 +646,7 @@ END_VAR
 VAR_OUTPUT
     connected : BOOL;
     epoch : UDINT;
-    error : E_NatsError;
+    error : ErrorCode;
     socketError : UDINT;
     serverError : STRING(255);
 END_VAR
@@ -619,8 +675,8 @@ VAR
     frameHeaderBytes : DINT;
     frameTrailer : DINT;
     statusLine : STRING(12);
-    frame : ST_NatsMessage;
-    slots : ARRAY [1..8] OF ST_NatsSlot;
+    frame : Message;
+    slots : ARRAY [1..8] OF Slot;
     nextSid : UDINT;
     serverMax : DINT;
     inboxBase : STRING(100);
@@ -633,7 +689,7 @@ END_VAR</xhtml>
         <body>
           <ST>
             <xhtml xmlns="http://www.w3.org/1999/xhtml">IF NOT enable THEN
-    IF state &lt;&gt; 0 THEN Disconnect(E_NatsError.Ok); END_IF;
+    IF state &lt;&gt; 0 THEN Disconnect(ErrorCode.Ok); END_IF;
     state := 0;
     reconnect(IN := FALSE);
     handshake(IN := FALSE);
@@ -645,7 +701,7 @@ END_IF;
 reconnect(IN := state = 5, PT := retryDelay);
 handshake(IN := (state &gt;= 1) AND (state &lt;= 3), PT := handshakeTimeout);
 IF handshake.Q THEN
-    Disconnect(E_NatsError.Timeout);
+    Disconnect(ErrorCode.Timeout);
     handshake(IN := FALSE);
     RETURN;
 END_IF;
@@ -772,7 +828,7 @@ VAR_INPUT
     header : STRING(255);
 END_VAR
 VAR_IN_OUT
-    payload : ST_NatsPayload;
+    payload : Payload;
 END_VAR
 VAR
     trailer : STRING(2) := '$R$N';
@@ -784,7 +840,7 @@ END_VAR</xhtml>
                 <inOutVars>
                   <variable name="payload">
                     <type>
-                      <derived name="ST_NatsPayload" />
+                      <derived name="Payload" />
                     </type>
                   </variable>
                   <addData>
@@ -795,7 +851,7 @@ VAR_INPUT
     header : STRING(255);
 END_VAR
 VAR_IN_OUT
-    payload : ST_NatsPayload;
+    payload : Payload;
 END_VAR
 VAR
     trailer : STRING(2) := '$R$N';
@@ -821,7 +877,7 @@ VAR_INPUT
     header : STRING(255);
 END_VAR
 VAR_IN_OUT
-    payload : ST_NatsPayload;
+    payload : Payload;
 END_VAR
 VAR
     trailer : STRING(2) := '$R$N';
@@ -849,7 +905,7 @@ VAR_INPUT
     header : STRING(255);
 END_VAR
 VAR_IN_OUT
-    payload : ST_NatsPayload;
+    payload : Payload;
 END_VAR
 VAR
     trailer : STRING(2) := '$R$N';
@@ -1056,15 +1112,15 @@ WHILE cursor &lt; lineLength DO
 END_WHILE;
 IF (fields &lt; mandatory) OR (fields &gt; mandatory + 1) THEN RETURN; END_IF;
 IF (widths[2] &gt; 10) OR (widths[fields] &gt; 10) THEN RETURN; END_IF;
-IF NOT F_NatsUInt(ADR(words[2]), Standard.LEN(words[2]), 4294967295, number) THEN RETURN; END_IF;
+IF NOT ParseUInt(ADR(words[2]), Standard.LEN(words[2]), 4294967295, number) THEN RETURN; END_IF;
 IF number = 0 THEN RETURN; END_IF;
 sid := ULINT_TO_UDINT(number);
-IF NOT F_NatsUInt(ADR(words[fields]), Standard.LEN(words[fields]), 2147483647, number) THEN RETURN; END_IF;
+IF NOT ParseUInt(ADR(words[fields]), Standard.LEN(words[fields]), 2147483647, number) THEN RETURN; END_IF;
 frameTotal := ULINT_TO_DINT(number);
 frameHeaderBytes := 0;
 IF hasHeaders THEN
     IF widths[fields - 1] &gt; 10 THEN RETURN; END_IF;
-    IF NOT F_NatsUInt(ADR(words[fields - 1]), Standard.LEN(words[fields - 1]), DINT_TO_ULINT(frameTotal), number) THEN RETURN; END_IF;
+    IF NOT ParseUInt(ADR(words[fields - 1]), Standard.LEN(words[fields - 1]), DINT_TO_ULINT(frameTotal), number) THEN RETURN; END_IF;
     IF number &lt; 12 THEN RETURN; END_IF;
     frameHeaderBytes := ULINT_TO_DINT(number);
 END_IF;
@@ -1072,11 +1128,11 @@ frame.subject := words[1];
 frame.replyTo := '';
 IF fields &gt; mandatory THEN frame.replyTo := words[3]; END_IF;
 frame.payload.length := frameTotal - frameHeaderBytes;
-frame.error := E_NatsError.Ok;
+frame.error := ErrorCode.Ok;
 IF (frame.payload.length &gt; 4096) OR (widths[1] &gt; 120)
    OR ((fields &gt; mandatory) AND (widths[3] &gt; 120)) THEN
     frame.payload.length := 0;
-    frame.error := E_NatsError.TooLarge;
+    frame.error := ErrorCode.TooLarge;
 END_IF;
 framePosition := 0;
 frameTrailer := 0;
@@ -1110,7 +1166,7 @@ END_VAR</xhtml>
                 <inputVars>
                   <variable name="reason">
                     <type>
-                      <derived name="E_NatsError" />
+                      <derived name="ErrorCode" />
                     </type>
                   </variable>
                   <addData>
@@ -1118,7 +1174,7 @@ END_VAR</xhtml>
                       <InterfaceAsPlainText>
                         <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD PRIVATE Disconnect
 VAR_INPUT
-    reason : E_NatsError;
+    reason : ErrorCode;
 END_VAR
 VAR
     index : DINT;
@@ -1138,7 +1194,7 @@ END_VAR</xhtml>
                       <InterfaceAsPlainText>
                         <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD PRIVATE Disconnect
 VAR_INPUT
-    reason : E_NatsError;
+    reason : ErrorCode;
 END_VAR
 VAR
     index : DINT;
@@ -1178,7 +1234,7 @@ END_FOR;</xhtml>
               <InterfaceAsPlainText>
                 <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD PRIVATE Disconnect
 VAR_INPUT
-    reason : E_NatsError;
+    reason : ErrorCode;
 END_VAR
 VAR
     index : DINT;
@@ -1313,12 +1369,12 @@ END_VAR</xhtml>
                 <localVars>
                   <variable name="json">
                     <type>
-                      <derived name="FB_NatsJsonReader" />
+                      <derived name="JsonReader" />
                     </type>
                   </variable>
                   <variable name="payload">
                     <type>
-                      <derived name="ST_NatsPayload" />
+                      <derived name="Payload" />
                     </type>
                   </variable>
                   <variable name="index">
@@ -1356,8 +1412,8 @@ END_VAR</xhtml>
                       <InterfaceAsPlainText>
                         <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD PRIVATE HandleInfo : BOOL
 VAR
-    json : FB_NatsJsonReader;
-    payload : ST_NatsPayload;
+    json : JsonReader;
+    payload : Payload;
     index : DINT;
     maximum : ULINT;
     clientId : ULINT;
@@ -1422,7 +1478,7 @@ IF json.kind &lt;&gt; 0 THEN RETURN; END_IF;
 IF maximum &gt; 0 THEN serverMax := ULINT_TO_DINT(maximum); END_IF;
 IF state = 2 THEN
     IF tls THEN
-        Disconnect(E_NatsError.TlsRequired);
+        Disconnect(ErrorCode.TlsRequired);
         RETURN;
     END_IF;
     IF maximum = 0 THEN RETURN; END_IF;
@@ -1441,8 +1497,8 @@ HandleInfo := TRUE;</xhtml>
               <InterfaceAsPlainText>
                 <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD PRIVATE HandleInfo : BOOL
 VAR
-    json : FB_NatsJsonReader;
-    payload : ST_NatsPayload;
+    json : JsonReader;
+    payload : Payload;
     index : DINT;
     maximum : ULINT;
     clientId : ULINT;
@@ -1509,10 +1565,10 @@ count := MIN(lineLength, 5);
 FOR index := 0 TO count - 1 DO data[index] := line[index]; END_FOR;
 data[count] := 0;
 IF prefix = 'INFO ' THEN
-    IF NOT HandleInfo() AND socketOpen THEN Disconnect(E_NatsError.ProtocolError); END_IF;
+    IF NOT HandleInfo() AND socketOpen THEN Disconnect(ErrorCode.ProtocolError); END_IF;
 ELSIF (prefix = 'PING') AND (lineLength = 4) THEN
     IF pongDebt = 256 THEN
-        Disconnect(E_NatsError.ProtocolError);
+        Disconnect(ErrorCode.ProtocolError);
     ELSE
         pongDebt := pongDebt + 1;
     END_IF;
@@ -1524,7 +1580,7 @@ ELSIF (prefix = 'PONG') AND (lineLength = 4) THEN
         IF epoch = 0 THEN epoch := 1; END_IF;
         nextSid := 1;
         connected := TRUE;
-        error := E_NatsError.Ok;
+        error := ErrorCode.Ok;
         state := 4;
     END_IF;
 ELSIF (prefix = '+OK') AND (lineLength = 3) THEN
@@ -1534,11 +1590,11 @@ ELSIF (prefix = '-ERR ') OR (prefix = '-ERR') THEN
     count := MIN(lineLength, 255);
     FOR index := 0 TO count - 1 DO data[index] := line[index]; END_FOR;
     data[count] := 0;
-    Disconnect(E_NatsError.ServerError);
+    Disconnect(ErrorCode.ServerError);
 ELSIF (state = 4) AND ((Standard.LEFT(prefix, 4) = 'MSG ') OR (prefix = 'HMSG ')) THEN
-    IF NOT BeginFrame(prefix = 'HMSG ') THEN Disconnect(E_NatsError.ProtocolError); END_IF;
+    IF NOT BeginFrame(prefix = 'HMSG ') THEN Disconnect(ErrorCode.ProtocolError); END_IF;
 ELSE
-    Disconnect(E_NatsError.ProtocolError);
+    Disconnect(ErrorCode.ProtocolError);
 END_IF;</xhtml>
                 </ST>
               </body>
@@ -1599,10 +1655,10 @@ END_VAR</xhtml>
                 <ST>
                   <xhtml xmlns="http://www.w3.org/1999/xhtml">socketError := 0;
 serverError := '';
-IF (port = 0) OR NOT F_NatsSubject(inboxId, FALSE)
+IF (port = 0) OR NOT ValidSubject(inboxId, FALSE)
     OR (handshakeTimeout &lt;= T#0MS) OR (heartbeatInterval &lt;= T#0MS)
     OR (heartbeatTimeout &lt;= T#0MS) THEN
-    Disconnect(E_NatsError.InvalidConfiguration);
+    Disconnect(ErrorCode.InvalidConfiguration);
     RETURN;
 END_IF;
 endpoint.sin_family := SysSocket.SOCKET_AF_INET;
@@ -1612,21 +1668,21 @@ socketAddress := address;
 result := SysSocket.SysSockInetAddr(socketAddress, ADR(endpoint.sin_addr.ulAddr));
 IF result &lt;&gt; 0 THEN
     socketError := result;
-    Disconnect(E_NatsError.InvalidConfiguration);
+    Disconnect(ErrorCode.InvalidConfiguration);
     RETURN;
 END_IF;
 socket := SysSocket.SysSockCreate(SysSocket.SOCKET_AF_INET, SysSocket.SOCKET_STREAM,
                                   SysSocket.SOCKET_IPPROTO_TCP, ADR(result));
 IF result &lt;&gt; 0 THEN
     socketError := result;
-    Disconnect(E_NatsError.SocketError);
+    Disconnect(ErrorCode.SocketError);
     RETURN;
 END_IF;
 socketOpen := TRUE;
 result := SysSocket.SysSockIoctl(socket, SysSocket.SOCKET_FIONBIO, ADR(nonblocking));
 IF result &lt;&gt; 0 THEN
     socketError := result;
-    Disconnect(E_NatsError.SocketError);
+    Disconnect(ErrorCode.SocketError);
     RETURN;
 END_IF;
 result := SysSocket.SysSockConnect(socket, ADR(endpoint), SIZEOF(endpoint));
@@ -1637,7 +1693,7 @@ CASE result OF
         state := 1;
 ELSE
     socketError := result;
-    Disconnect(E_NatsError.SocketError);
+    Disconnect(ErrorCode.SocketError);
 END_CASE;</xhtml>
                 </ST>
               </body>
@@ -1729,7 +1785,7 @@ IF result = 0 THEN
     IF result = 0 THEN result := DINT_TO_UDINT(optionResult); END_IF;
 END_IF;
 socketError := result;
-Disconnect(E_NatsError.SocketError);</xhtml>
+Disconnect(ErrorCode.SocketError);</xhtml>
                 </ST>
               </body>
               <InterfaceAsPlainText>
@@ -1809,7 +1865,7 @@ END_VAR</xhtml>
             <Method name="Publish">
               <interface>
                 <returnType>
-                  <derived name="E_NatsError" />
+                  <derived name="ErrorCode" />
                 </returnType>
                 <inputVars>
                   <variable name="subject">
@@ -1825,13 +1881,13 @@ END_VAR</xhtml>
                   <addData>
                     <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
                       <InterfaceAsPlainText>
-                        <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Publish : E_NatsError
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Publish : ErrorCode
 VAR_INPUT
     subject : STRING(120);
     replyTo : STRING(120);
 END_VAR
 VAR_IN_OUT
-    payload : ST_NatsPayload;
+    payload : Payload;
 END_VAR
 VAR
     header : STRING(255);
@@ -1843,19 +1899,19 @@ END_VAR</xhtml>
                 <inOutVars>
                   <variable name="payload">
                     <type>
-                      <derived name="ST_NatsPayload" />
+                      <derived name="Payload" />
                     </type>
                   </variable>
                   <addData>
                     <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
                       <InterfaceAsPlainText>
-                        <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Publish : E_NatsError
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Publish : ErrorCode
 VAR_INPUT
     subject : STRING(120);
     replyTo : STRING(120);
 END_VAR
 VAR_IN_OUT
-    payload : ST_NatsPayload;
+    payload : Payload;
 END_VAR
 VAR
     header : STRING(255);
@@ -1873,13 +1929,13 @@ END_VAR</xhtml>
                   <addData>
                     <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
                       <InterfaceAsPlainText>
-                        <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Publish : E_NatsError
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Publish : ErrorCode
 VAR_INPUT
     subject : STRING(120);
     replyTo : STRING(120);
 END_VAR
 VAR_IN_OUT
-    payload : ST_NatsPayload;
+    payload : Payload;
 END_VAR
 VAR
     header : STRING(255);
@@ -1891,27 +1947,27 @@ END_VAR</xhtml>
               </interface>
               <body>
                 <ST>
-                  <xhtml xmlns="http://www.w3.org/1999/xhtml">Publish := E_NatsError.Offline;
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">Publish := ErrorCode.Offline;
 IF NOT connected THEN RETURN; END_IF;
-Publish := E_NatsError.InvalidSubject;
-IF NOT F_NatsSubject(subject, FALSE) OR ((replyTo &lt;&gt; '') AND NOT F_NatsSubject(replyTo, FALSE)) THEN RETURN; END_IF;
-Publish := E_NatsError.TooLarge;
+Publish := ErrorCode.InvalidSubject;
+IF NOT ValidSubject(subject, FALSE) OR ((replyTo &lt;&gt; '') AND NOT ValidSubject(replyTo, FALSE)) THEN RETURN; END_IF;
+Publish := ErrorCode.TooLarge;
 IF (payload.length &lt; 0) OR (payload.length &gt; MIN(4096, serverMax)) THEN RETURN; END_IF;
 header := PubHeader(subject, replyTo, payload.length);
-Publish := E_NatsError.Busy;
+Publish := ErrorCode.Busy;
 IF NOT Reserve(Standard.LEN(header) + payload.length + 2, FALSE) THEN RETURN; END_IF;
 AppendPublish(header, payload);
-Publish := E_NatsError.Ok;</xhtml>
+Publish := ErrorCode.Ok;</xhtml>
                 </ST>
               </body>
               <InterfaceAsPlainText>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Publish : E_NatsError
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Publish : ErrorCode
 VAR_INPUT
     subject : STRING(120);
     replyTo : STRING(120);
 END_VAR
 VAR_IN_OUT
-    payload : ST_NatsPayload;
+    payload : Payload;
 END_VAR
 VAR
     header : STRING(255);
@@ -2044,26 +2100,26 @@ count := SysSocket.SysSockRecv(socket, ADR(inputBytes), SIZEOF(inputBytes), 0, A
 IF count &lt;= 0 THEN
     IF result &lt;&gt; 16#206 THEN
         socketError := result;
-        Disconnect(E_NatsError.SocketError);
+        Disconnect(ErrorCode.SocketError);
     END_IF;
     RETURN;
 END_IF;
 FOR index := 0 TO TO_DINT(count) - 1 DO
     ch := inputBytes[index];
     IF frameSid &lt;&gt; 0 THEN
-        IF NOT ReceiveFrameByte(ch) THEN Disconnect(E_NatsError.ProtocolError); END_IF;
+        IF NOT ReceiveFrameByte(ch) THEN Disconnect(ErrorCode.ProtocolError); END_IF;
     ELSIF lineCR THEN
         IF ch = 10 THEN
             HandleLine();
             lineLength := 0;
             lineCR := FALSE;
         ELSE
-            Disconnect(E_NatsError.ProtocolError);
+            Disconnect(ErrorCode.ProtocolError);
         END_IF;
     ELSIF ch = 13 THEN
         lineCR := TRUE;
     ELSIF (ch = 0) OR (ch = 10) OR (lineLength &gt;= 4101) THEN
-        Disconnect(E_NatsError.ProtocolError);
+        Disconnect(ErrorCode.ProtocolError);
     ELSE
         line[lineLength] := ch;
         lineLength := lineLength + 1;
@@ -2163,7 +2219,7 @@ IF framePosition &lt; frameTotal THEN
             data[framePosition] := ch;
             data[framePosition + 1] := 0;
         END_IF;
-    ELSIF frame.error = E_NatsError.Ok THEN
+    ELSIF frame.error = ErrorCode.Ok THEN
         frame.payload.bytes[framePosition - frameHeaderBytes] := ch;
     END_IF;
     framePosition := framePosition + 1;
@@ -2180,7 +2236,7 @@ IF ch &lt;&gt; 10 THEN
 END_IF;
 
 IF (frameHeaderBytes &gt; 0) AND (statusLine = 'NATS/1.0 503') AND (frameTotal = frameHeaderBytes) THEN
-    frame.error := E_NatsError.NoResponders;
+    frame.error := ErrorCode.NoResponders;
 END_IF;
 FOR index := 1 TO 8 DO
     IF (slots[index].sid = frameSid) AND NOT slots[index].closing THEN
@@ -2286,7 +2342,7 @@ END_VAR</xhtml>
             <Method name="Request">
               <interface>
                 <returnType>
-                  <derived name="E_NatsError" />
+                  <derived name="ErrorCode" />
                 </returnType>
                 <inputVars>
                   <variable name="subject">
@@ -2297,12 +2353,12 @@ END_VAR</xhtml>
                   <addData>
                     <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
                       <InterfaceAsPlainText>
-                        <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Request : E_NatsError
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Request : ErrorCode
 VAR_INPUT
     subject : STRING(120);
 END_VAR
 VAR_IN_OUT
-    payload : ST_NatsPayload;
+    payload : Payload;
     sid : UDINT;
 END_VAR
 VAR
@@ -2319,7 +2375,7 @@ END_VAR</xhtml>
                 <inOutVars>
                   <variable name="payload">
                     <type>
-                      <derived name="ST_NatsPayload" />
+                      <derived name="Payload" />
                     </type>
                   </variable>
                   <variable name="sid">
@@ -2330,12 +2386,12 @@ END_VAR</xhtml>
                   <addData>
                     <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
                       <InterfaceAsPlainText>
-                        <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Request : E_NatsError
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Request : ErrorCode
 VAR_INPUT
     subject : STRING(120);
 END_VAR
 VAR_IN_OUT
-    payload : ST_NatsPayload;
+    payload : Payload;
     sid : UDINT;
 END_VAR
 VAR
@@ -2378,12 +2434,12 @@ END_VAR</xhtml>
                   <addData>
                     <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
                       <InterfaceAsPlainText>
-                        <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Request : E_NatsError
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Request : ErrorCode
 VAR_INPUT
     subject : STRING(120);
 END_VAR
 VAR_IN_OUT
-    payload : ST_NatsPayload;
+    payload : Payload;
     sid : UDINT;
 END_VAR
 VAR
@@ -2400,13 +2456,13 @@ END_VAR</xhtml>
               </interface>
               <body>
                 <ST>
-                  <xhtml xmlns="http://www.w3.org/1999/xhtml">Request := E_NatsError.Offline;
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">Request := ErrorCode.Offline;
 IF NOT connected THEN RETURN; END_IF;
-Request := E_NatsError.InvalidSubject;
-IF NOT F_NatsSubject(subject, FALSE) THEN RETURN; END_IF;
-Request := E_NatsError.TooLarge;
+Request := ErrorCode.InvalidSubject;
+IF NOT ValidSubject(subject, FALSE) THEN RETURN; END_IF;
+Request := ErrorCode.TooLarge;
 IF (payload.length &lt; 0) OR (payload.length &gt; MIN(4096, serverMax)) THEN RETURN; END_IF;
-Request := E_NatsError.NoSlot;
+Request := ErrorCode.NoSlot;
 index := FindSlot(0);
 IF (index = 0) OR (nextSid = 0) THEN RETURN; END_IF;
 sidText := UDINT_TO_STRING(nextSid);
@@ -2414,22 +2470,22 @@ inbox := Standard.CONCAT(Standard.CONCAT(Standard.CONCAT(Standard.CONCAT(inboxBa
 subscription := Standard.CONCAT(Standard.CONCAT(Standard.CONCAT('SUB ', inbox), ' '), sidText);
 subscription := Standard.CONCAT(Standard.CONCAT(Standard.CONCAT(subscription, '$R$NUNSUB '), sidText), ' 1$R$N');
 header := PubHeader(subject, inbox, payload.length);
-Request := E_NatsError.Busy;
+Request := ErrorCode.Busy;
 IF NOT Reserve(Standard.LEN(subscription) + Standard.LEN(header) + payload.length + 2, FALSE) THEN RETURN; END_IF;
 AppendBytes(ADR(subscription), Standard.LEN(subscription));
 AppendPublish(header, payload);
 sid := nextSid;
 AssignSlot(index);
-Request := E_NatsError.Ok;</xhtml>
+Request := ErrorCode.Ok;</xhtml>
                 </ST>
               </body>
               <InterfaceAsPlainText>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Request : E_NatsError
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Request : ErrorCode
 VAR_INPUT
     subject : STRING(120);
 END_VAR
 VAR_IN_OUT
-    payload : ST_NatsPayload;
+    payload : Payload;
     sid : UDINT;
 END_VAR
 VAR
@@ -2584,7 +2640,7 @@ IF count &gt; 0 THEN
     END_IF;
 ELSIF result &lt;&gt; 16#206 THEN
     socketError := result;
-    Disconnect(E_NatsError.SocketError);
+    Disconnect(ErrorCode.SocketError);
 END_IF;</xhtml>
                 </ST>
               </body>
@@ -2633,7 +2689,7 @@ IF state &lt;&gt; 4 THEN RETURN; END_IF;
 heartbeat(IN := NOT awaitingPong, PT := heartbeatInterval);
 pongTimer(IN := awaitingPong, PT := heartbeatTimeout);
 IF pongTimer.Q THEN
-    Disconnect(E_NatsError.Timeout);
+    Disconnect(ErrorCode.Timeout);
     RETURN;
 END_IF;
 IF heartbeat.Q THEN
@@ -2664,7 +2720,7 @@ END_VAR</xhtml>
             <Method name="Subscribe">
               <interface>
                 <returnType>
-                  <derived name="E_NatsError" />
+                  <derived name="ErrorCode" />
                 </returnType>
                 <inputVars>
                   <variable name="subject">
@@ -2680,7 +2736,7 @@ END_VAR</xhtml>
                   <addData>
                     <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
                       <InterfaceAsPlainText>
-                        <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Subscribe : E_NatsError
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Subscribe : ErrorCode
 VAR_INPUT
     subject : STRING(120);
     queueGroup : STRING(120);
@@ -2705,7 +2761,7 @@ END_VAR</xhtml>
                   <addData>
                     <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
                       <InterfaceAsPlainText>
-                        <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Subscribe : E_NatsError
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Subscribe : ErrorCode
 VAR_INPUT
     subject : STRING(120);
     queueGroup : STRING(120);
@@ -2735,7 +2791,7 @@ END_VAR</xhtml>
                   <addData>
                     <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
                       <InterfaceAsPlainText>
-                        <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Subscribe : E_NatsError
+                        <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Subscribe : ErrorCode
 VAR_INPUT
     subject : STRING(120);
     queueGroup : STRING(120);
@@ -2754,28 +2810,28 @@ END_VAR</xhtml>
               </interface>
               <body>
                 <ST>
-                  <xhtml xmlns="http://www.w3.org/1999/xhtml">Subscribe := E_NatsError.Offline;
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">Subscribe := ErrorCode.Offline;
 IF NOT connected THEN RETURN; END_IF;
-Subscribe := E_NatsError.InvalidSubject;
-IF NOT F_NatsSubject(subject, TRUE) THEN RETURN; END_IF;
+Subscribe := ErrorCode.InvalidSubject;
+IF NOT ValidSubject(subject, TRUE) THEN RETURN; END_IF;
 IF queueGroup &lt;&gt; '' THEN
-    IF NOT F_NatsSubject(queueGroup, FALSE) OR (Standard.LEN(queueGroup) &gt; 64) THEN RETURN; END_IF;
+    IF NOT ValidSubject(queueGroup, FALSE) OR (Standard.LEN(queueGroup) &gt; 64) THEN RETURN; END_IF;
 END_IF;
-Subscribe := E_NatsError.NoSlot;
+Subscribe := ErrorCode.NoSlot;
 index := FindSlot(0);
 IF (index = 0) OR (nextSid = 0) THEN RETURN; END_IF;
 command := Standard.CONCAT('SUB ', subject);
 IF queueGroup &lt;&gt; '' THEN command := Standard.CONCAT(Standard.CONCAT(command, ' '), queueGroup); END_IF;
 command := Standard.CONCAT(Standard.CONCAT(Standard.CONCAT(command, ' '), UDINT_TO_STRING(nextSid)), '$R$N');
-Subscribe := E_NatsError.Busy;
+Subscribe := ErrorCode.Busy;
 IF NOT QueueText(command, FALSE) THEN RETURN; END_IF;
 sid := nextSid;
 AssignSlot(index);
-Subscribe := E_NatsError.Ok;</xhtml>
+Subscribe := ErrorCode.Ok;</xhtml>
                 </ST>
               </body>
               <InterfaceAsPlainText>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Subscribe : E_NatsError
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Subscribe : ErrorCode
 VAR_INPUT
     subject : STRING(120);
     queueGroup : STRING(120);
@@ -2817,7 +2873,7 @@ VAR_INPUT
     session : UDINT;
 END_VAR
 VAR_IN_OUT
-    message : ST_NatsMessage;
+    message : Message;
     dropped : UDINT;
 END_VAR
 VAR
@@ -2830,7 +2886,7 @@ END_VAR</xhtml>
                 <inOutVars>
                   <variable name="message">
                     <type>
-                      <derived name="ST_NatsMessage" />
+                      <derived name="Message" />
                     </type>
                   </variable>
                   <variable name="dropped">
@@ -2847,7 +2903,7 @@ VAR_INPUT
     session : UDINT;
 END_VAR
 VAR_IN_OUT
-    message : ST_NatsMessage;
+    message : Message;
     dropped : UDINT;
 END_VAR
 VAR
@@ -2872,7 +2928,7 @@ VAR_INPUT
     session : UDINT;
 END_VAR
 VAR_IN_OUT
-    message : ST_NatsMessage;
+    message : Message;
     dropped : UDINT;
 END_VAR
 VAR
@@ -2904,7 +2960,7 @@ VAR_INPUT
     session : UDINT;
 END_VAR
 VAR_IN_OUT
-    message : ST_NatsMessage;
+    message : Message;
     dropped : UDINT;
 END_VAR
 VAR
@@ -2916,7 +2972,7 @@ END_VAR</xhtml>
           </data>
           <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
             <InterfaceAsPlainText>
-              <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION_BLOCK FB_NatsConnection
+              <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION_BLOCK Connection
 VAR_INPUT
     enable : BOOL;
     address : STRING(15) := '127.0.0.1';
@@ -2930,7 +2986,7 @@ END_VAR
 VAR_OUTPUT
     connected : BOOL;
     epoch : UDINT;
-    error : E_NatsError;
+    error : ErrorCode;
     socketError : UDINT;
     serverError : STRING(255);
 END_VAR
@@ -2959,8 +3015,8 @@ VAR
     frameHeaderBytes : DINT;
     frameTrailer : DINT;
     statusLine : STRING(12);
-    frame : ST_NatsMessage;
-    slots : ARRAY [1..8] OF ST_NatsSlot;
+    frame : Message;
+    slots : ARRAY [1..8] OF Slot;
     nextSid : UDINT;
     serverMax : DINT;
     inboxBase : STRING(100);
@@ -2969,7 +3025,7 @@ END_VAR</xhtml>
           </data>
         </addData>
       </pou>
-      <pou name="FB_NatsJsonReader" pouType="functionBlock">
+      <pou name="JsonReader" pouType="functionBlock">
         <interface>
           <outputVars>
             <variable name="kind">
@@ -2990,14 +3046,14 @@ END_VAR</xhtml>
             <addData>
               <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
                 <InterfaceAsPlainText>
-                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION_BLOCK FB_NatsJsonReader
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION_BLOCK JsonReader
 VAR_OUTPUT
     kind : BYTE;
     token : STRING(4096);
     tokenLength : DINT;
 END_VAR
 VAR
-    document : POINTER TO ST_NatsPayload;
+    document : POINTER TO Payload;
     cursor : DINT;
     endOffset : DINT;
 END_VAR</xhtml>
@@ -3010,7 +3066,7 @@ END_VAR</xhtml>
               <type>
                 <pointer>
                   <baseType>
-                    <derived name="ST_NatsPayload" />
+                    <derived name="Payload" />
                   </baseType>
                 </pointer>
               </type>
@@ -3028,14 +3084,14 @@ END_VAR</xhtml>
             <addData>
               <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
                 <InterfaceAsPlainText>
-                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION_BLOCK FB_NatsJsonReader
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION_BLOCK JsonReader
 VAR_OUTPUT
     kind : BYTE;
     token : STRING(4096);
     tokenLength : DINT;
 END_VAR
 VAR
-    document : POINTER TO ST_NatsPayload;
+    document : POINTER TO Payload;
     cursor : DINT;
     endOffset : DINT;
 END_VAR</xhtml>
@@ -3058,7 +3114,7 @@ END_VAR</xhtml>
                     <type>
                       <pointer>
                         <baseType>
-                          <derived name="ST_NatsPayload" />
+                          <derived name="Payload" />
                         </baseType>
                       </pointer>
                     </type>
@@ -3068,7 +3124,7 @@ END_VAR</xhtml>
                       <InterfaceAsPlainText>
                         <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Attach
 VAR_INPUT
-    source : POINTER TO ST_NatsPayload;
+    source : POINTER TO Payload;
 END_VAR</xhtml>
                       </InterfaceAsPlainText>
                     </data>
@@ -3093,7 +3149,7 @@ Next();</xhtml>
               <InterfaceAsPlainText>
                 <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Attach
 VAR_INPUT
-    source : POINTER TO ST_NatsPayload;
+    source : POINTER TO Payload;
 END_VAR</xhtml>
               </InterfaceAsPlainText>
               <addData />
@@ -3427,14 +3483,14 @@ IF kind &lt;&gt; 238 THEN RETURN; END_IF;
 data := ADR(token);
 IF data[0] = 45 THEN
     ceiling := LINT_TO_ULINT(-(minimum + 1)) + ULINT#1;
-    IF NOT F_NatsUInt(data + 1, tokenLength - 1, ceiling, magnitude) THEN RETURN; END_IF;
+    IF NOT ParseUInt(data + 1, tokenLength - 1, ceiling, magnitude) THEN RETURN; END_IF;
     IF magnitude = 0 THEN
         value := 0;
     ELSE
         value := -ULINT_TO_LINT(magnitude - 1) - 1;
     END_IF;
 ELSE
-    IF NOT F_NatsUInt(data, tokenLength, LINT_TO_ULINT(maximum), magnitude) THEN RETURN; END_IF;
+    IF NOT ParseUInt(data, tokenLength, LINT_TO_ULINT(maximum), magnitude) THEN RETURN; END_IF;
     value := ULINT_TO_LINT(magnitude);
 END_IF;
 Next();
@@ -3510,7 +3566,7 @@ END_VAR</xhtml>
                 <ST>
                   <xhtml xmlns="http://www.w3.org/1999/xhtml">GetUnsigned := FALSE;
 IF kind &lt;&gt; 238 THEN RETURN; END_IF;
-IF NOT F_NatsUInt(ADR(token), tokenLength, ceiling, value) THEN RETURN; END_IF;
+IF NOT ParseUInt(ADR(token), tokenLength, ceiling, value) THEN RETURN; END_IF;
 Next();
 GetUnsigned := TRUE;</xhtml>
                 </ST>
@@ -3891,7 +3947,7 @@ WHILE cursor &lt; endOffset DO
     END_IF;
     IF ch &lt; 32 THEN RETURN; END_IF;
     IF ch &gt;= 128 THEN
-        width := F_NatsUtf8Width(ADR(document^.bytes[cursor - 1]), endOffset - cursor + 1);
+        width := Utf8Width(ADR(document^.bytes[cursor - 1]), endOffset - cursor + 1);
         IF width = 0 THEN RETURN; END_IF;
         FOR index := 0 TO width - 1 DO
             data[tokenLength + index] := document^.bytes[cursor - 1 + index];
@@ -4081,14 +4137,14 @@ END_VAR</xhtml>
           </data>
           <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
             <InterfaceAsPlainText>
-              <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION_BLOCK FB_NatsJsonReader
+              <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION_BLOCK JsonReader
 VAR_OUTPUT
     kind : BYTE;
     token : STRING(4096);
     tokenLength : DINT;
 END_VAR
 VAR
-    document : POINTER TO ST_NatsPayload;
+    document : POINTER TO Payload;
     cursor : DINT;
     endOffset : DINT;
 END_VAR</xhtml>
@@ -4096,7 +4152,7 @@ END_VAR</xhtml>
           </data>
         </addData>
       </pou>
-      <pou name="FB_NatsJsonWriter" pouType="functionBlock">
+      <pou name="JsonWriter" pouType="functionBlock">
         <interface>
           <outputVars>
             <variable name="ok">
@@ -4107,12 +4163,12 @@ END_VAR</xhtml>
             <addData>
               <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
                 <InterfaceAsPlainText>
-                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION_BLOCK FB_NatsJsonWriter
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION_BLOCK JsonWriter
 VAR_OUTPUT
     ok : BOOL;
 END_VAR
 VAR
-    document : POINTER TO ST_NatsPayload;
+    document : POINTER TO Payload;
 END_VAR</xhtml>
                 </InterfaceAsPlainText>
               </data>
@@ -4123,7 +4179,7 @@ END_VAR</xhtml>
               <type>
                 <pointer>
                   <baseType>
-                    <derived name="ST_NatsPayload" />
+                    <derived name="Payload" />
                   </baseType>
                 </pointer>
               </type>
@@ -4131,12 +4187,12 @@ END_VAR</xhtml>
             <addData>
               <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
                 <InterfaceAsPlainText>
-                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION_BLOCK FB_NatsJsonWriter
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION_BLOCK JsonWriter
 VAR_OUTPUT
     ok : BOOL;
 END_VAR
 VAR
-    document : POINTER TO ST_NatsPayload;
+    document : POINTER TO Payload;
 END_VAR</xhtml>
                 </InterfaceAsPlainText>
               </data>
@@ -4157,7 +4213,7 @@ END_VAR</xhtml>
                     <type>
                       <pointer>
                         <baseType>
-                          <derived name="ST_NatsPayload" />
+                          <derived name="Payload" />
                         </baseType>
                       </pointer>
                     </type>
@@ -4167,7 +4223,7 @@ END_VAR</xhtml>
                       <InterfaceAsPlainText>
                         <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Attach
 VAR_INPUT
-    destination : POINTER TO ST_NatsPayload;
+    destination : POINTER TO Payload;
 END_VAR</xhtml>
                       </InterfaceAsPlainText>
                     </data>
@@ -4185,8 +4241,22 @@ document^.length := 0;</xhtml>
               <InterfaceAsPlainText>
                 <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Attach
 VAR_INPUT
-    destination : POINTER TO ST_NatsPayload;
+    destination : POINTER TO Payload;
 END_VAR</xhtml>
+              </InterfaceAsPlainText>
+              <addData />
+            </Method>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/method" handleUnknown="implementation">
+            <Method name="Invalidate">
+              <interface />
+              <body>
+                <ST>
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">ok := FALSE;</xhtml>
+                </ST>
+              </body>
+              <InterfaceAsPlainText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Invalidate</xhtml>
               </InterfaceAsPlainText>
               <addData />
             </Method>
@@ -4302,7 +4372,7 @@ IF NOT ((value &gt;= -1.7976931348623157E308) AND (value &lt;= 1.797693134862315
 END_IF;
 Stu.StuSprintf(ADR(format), ADR(value), __SYSTEM.TYPE_CLASS.TYPE_LREAL,
                ADR(converted), SIZEOF(converted));
-count := F_NatsLength(ADR(converted), SIZEOF(converted));
+count := ByteLength(ADR(converted), SIZEOF(converted));
 IF (count = 0) OR (count = SIZEOF(converted)) THEN
     ok := FALSE;
     RETURN;
@@ -4431,7 +4501,7 @@ END_VAR</xhtml>
               <body>
                 <ST>
                   <xhtml xmlns="http://www.w3.org/1999/xhtml">IF NOT ok THEN RETURN; END_IF;
-length := F_NatsLength(source, capacity);
+length := ByteLength(source, capacity);
 IF length = capacity THEN
     ok := FALSE;
     RETURN;
@@ -4451,7 +4521,7 @@ WHILE ok AND (index &lt; length) DO
         Put(hex[BYTE_TO_DINT(ch) MOD 16]);
         index := index + 1;
     ELSE
-        width := F_NatsUtf8Width(source + index, length - index);
+        width := Utf8Width(source + index, length - index);
         IF width = 0 THEN
             ok := FALSE;
             RETURN;
@@ -4560,37 +4630,23 @@ END_VAR</xhtml>
               <addData />
             </Method>
           </data>
-          <data name="http://www.3s-software.com/plcopenxml/method" handleUnknown="implementation">
-            <Method name="Invalidate">
-              <interface />
-              <body>
-                <ST>
-                  <xhtml xmlns="http://www.w3.org/1999/xhtml">ok := FALSE;</xhtml>
-                </ST>
-              </body>
-              <InterfaceAsPlainText>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Invalidate</xhtml>
-              </InterfaceAsPlainText>
-              <addData />
-            </Method>
-          </data>
           <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
             <InterfaceAsPlainText>
-              <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION_BLOCK FB_NatsJsonWriter
+              <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION_BLOCK JsonWriter
 VAR_OUTPUT
     ok : BOOL;
 END_VAR
 VAR
-    document : POINTER TO ST_NatsPayload;
+    document : POINTER TO Payload;
 END_VAR</xhtml>
             </InterfaceAsPlainText>
           </data>
         </addData>
       </pou>
-      <pou name="F_NatsLength" pouType="function">
+      <pou name="ParseUInt" pouType="function">
         <interface>
           <returnType>
-            <DINT />
+            <BOOL />
           </returnType>
           <inputVars>
             <variable name="source">
@@ -4602,7 +4658,145 @@ END_VAR</xhtml>
                 </pointer>
               </type>
             </variable>
-            <variable name="capacity">
+            <variable name="length">
+              <type>
+                <DINT />
+              </type>
+            </variable>
+            <variable name="ceiling">
+              <type>
+                <ULINT />
+              </type>
+            </variable>
+            <addData>
+              <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
+                <InterfaceAsPlainText>
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION ParseUInt : BOOL
+VAR_INPUT
+    source : POINTER TO BYTE;
+    length : DINT;
+    ceiling : ULINT;
+END_VAR
+VAR_IN_OUT
+    value : ULINT;
+END_VAR
+VAR
+    index : DINT;
+    digit : ULINT;
+END_VAR</xhtml>
+                </InterfaceAsPlainText>
+              </data>
+            </addData>
+          </inputVars>
+          <inOutVars>
+            <variable name="value">
+              <type>
+                <ULINT />
+              </type>
+            </variable>
+            <addData>
+              <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
+                <InterfaceAsPlainText>
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION ParseUInt : BOOL
+VAR_INPUT
+    source : POINTER TO BYTE;
+    length : DINT;
+    ceiling : ULINT;
+END_VAR
+VAR_IN_OUT
+    value : ULINT;
+END_VAR
+VAR
+    index : DINT;
+    digit : ULINT;
+END_VAR</xhtml>
+                </InterfaceAsPlainText>
+              </data>
+            </addData>
+          </inOutVars>
+          <localVars>
+            <variable name="index">
+              <type>
+                <DINT />
+              </type>
+            </variable>
+            <variable name="digit">
+              <type>
+                <ULINT />
+              </type>
+            </variable>
+            <addData>
+              <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
+                <InterfaceAsPlainText>
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION ParseUInt : BOOL
+VAR_INPUT
+    source : POINTER TO BYTE;
+    length : DINT;
+    ceiling : ULINT;
+END_VAR
+VAR_IN_OUT
+    value : ULINT;
+END_VAR
+VAR
+    index : DINT;
+    digit : ULINT;
+END_VAR</xhtml>
+                </InterfaceAsPlainText>
+              </data>
+            </addData>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">ParseUInt := FALSE;
+value := 0;
+IF length &lt;= 0 THEN RETURN; END_IF;
+FOR index := 0 TO length - 1 DO
+    IF (source[index] &lt; 48) OR (source[index] &gt; 57) THEN RETURN; END_IF;
+    digit := BYTE_TO_ULINT(source[index] - 48);
+    IF digit &gt; ceiling THEN RETURN; END_IF;
+    IF value &gt; (ceiling - digit) / 10 THEN RETURN; END_IF;
+    value := value * 10 + digit;
+END_FOR;
+ParseUInt := TRUE;</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
+            <InterfaceAsPlainText>
+              <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION ParseUInt : BOOL
+VAR_INPUT
+    source : POINTER TO BYTE;
+    length : DINT;
+    ceiling : ULINT;
+END_VAR
+VAR_IN_OUT
+    value : ULINT;
+END_VAR
+VAR
+    index : DINT;
+    digit : ULINT;
+END_VAR</xhtml>
+            </InterfaceAsPlainText>
+          </data>
+        </addData>
+      </pou>
+      <pou name="Utf8Width" pouType="function">
+        <interface>
+          <returnType>
+            <DINT />
+          </returnType>
+          <inputVars>
+            <variable name="data">
+              <type>
+                <pointer>
+                  <baseType>
+                    <BYTE />
+                  </baseType>
+                </pointer>
+              </type>
+            </variable>
+            <variable name="remaining">
               <type>
                 <DINT />
               </type>
@@ -4610,40 +4804,105 @@ END_VAR</xhtml>
             <addData>
               <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
                 <InterfaceAsPlainText>
-                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION F_NatsLength : DINT
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION Utf8Width : DINT
 VAR_INPUT
-    source : POINTER TO BYTE;
-    capacity : DINT;
+    data : POINTER TO BYTE;
+    remaining : DINT;
+END_VAR
+VAR
+    width : DINT;
+    first : BYTE;
+    second : BYTE;
+    index : DINT;
 END_VAR</xhtml>
                 </InterfaceAsPlainText>
               </data>
             </addData>
           </inputVars>
+          <localVars>
+            <variable name="width">
+              <type>
+                <DINT />
+              </type>
+            </variable>
+            <variable name="first">
+              <type>
+                <BYTE />
+              </type>
+            </variable>
+            <variable name="second">
+              <type>
+                <BYTE />
+              </type>
+            </variable>
+            <variable name="index">
+              <type>
+                <DINT />
+              </type>
+            </variable>
+            <addData>
+              <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
+                <InterfaceAsPlainText>
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION Utf8Width : DINT
+VAR_INPUT
+    data : POINTER TO BYTE;
+    remaining : DINT;
+END_VAR
+VAR
+    width : DINT;
+    first : BYTE;
+    second : BYTE;
+    index : DINT;
+END_VAR</xhtml>
+                </InterfaceAsPlainText>
+              </data>
+            </addData>
+          </localVars>
         </interface>
         <body>
           <ST>
-            <xhtml xmlns="http://www.w3.org/1999/xhtml">F_NatsLength := 0;
-WHILE F_NatsLength &lt; capacity DO
-    IF source[F_NatsLength] = 0 THEN
-        RETURN;
-    END_IF;
-    F_NatsLength := F_NatsLength + 1;
-END_WHILE;</xhtml>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">Utf8Width := 0;
+IF remaining &lt;= 0 THEN RETURN; END_IF;
+first := data[0];
+CASE first OF
+    0..127: width := 1;
+    194..223: width := 2;
+    224..239: width := 3;
+    240..244: width := 4;
+ELSE
+    RETURN;
+END_CASE;
+IF remaining &lt; width THEN RETURN; END_IF;
+FOR index := 1 TO width - 1 DO
+    IF (data[index] &lt; 128) OR (data[index] &gt; 191) THEN RETURN; END_IF;
+END_FOR;
+IF width &gt; 1 THEN
+    second := data[1];
+    IF ((first = 224) AND (second &lt; 160)) OR ((first = 237) AND (second &gt;= 160))
+        OR ((first = 240) AND (second &lt; 144)) OR ((first = 244) AND (second &gt;= 144)) THEN RETURN; END_IF;
+END_IF;
+Utf8Width := width;</xhtml>
           </ST>
         </body>
         <addData>
           <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
             <InterfaceAsPlainText>
-              <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION F_NatsLength : DINT
+              <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION Utf8Width : DINT
 VAR_INPUT
-    source : POINTER TO BYTE;
-    capacity : DINT;
+    data : POINTER TO BYTE;
+    remaining : DINT;
+END_VAR
+VAR
+    width : DINT;
+    first : BYTE;
+    second : BYTE;
+    index : DINT;
 END_VAR</xhtml>
             </InterfaceAsPlainText>
           </data>
         </addData>
       </pou>
-      <pou name="F_NatsSubject" pouType="function">
+      <pou name="ValidSubject" pouType="function">
         <interface>
           <returnType>
             <BOOL />
@@ -4662,7 +4921,7 @@ END_VAR</xhtml>
             <addData>
               <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
                 <InterfaceAsPlainText>
-                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION F_NatsSubject : BOOL
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION ValidSubject : BOOL
 VAR_INPUT
     subject : STRING(120);
     wildcards : BOOL;
@@ -4717,7 +4976,7 @@ END_VAR</xhtml>
             <addData>
               <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
                 <InterfaceAsPlainText>
-                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION F_NatsSubject : BOOL
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION ValidSubject : BOOL
 VAR_INPUT
     subject : STRING(120);
     wildcards : BOOL;
@@ -4737,9 +4996,9 @@ END_VAR</xhtml>
         </interface>
         <body>
           <ST>
-            <xhtml xmlns="http://www.w3.org/1999/xhtml">F_NatsSubject := FALSE;
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">ValidSubject := FALSE;
 data := ADR(subject);
-length := F_NatsLength(data, 120);
+length := ByteLength(data, 120);
 tokenLength := 0;
 wildcard := FALSE;
 FOR index := 0 TO length - 1 DO
@@ -4758,13 +5017,13 @@ FOR index := 0 TO length - 1 DO
         tokenLength := tokenLength + 1;
     END_IF;
 END_FOR;
-F_NatsSubject := tokenLength &gt; 0;</xhtml>
+ValidSubject := tokenLength &gt; 0;</xhtml>
           </ST>
         </body>
         <addData>
           <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
             <InterfaceAsPlainText>
-              <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION F_NatsSubject : BOOL
+              <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION ValidSubject : BOOL
 VAR_INPUT
     subject : STRING(120);
     wildcards : BOOL;
@@ -4781,292 +5040,9 @@ END_VAR</xhtml>
           </data>
         </addData>
       </pou>
-      <pou name="F_NatsUInt" pouType="function">
-        <interface>
-          <returnType>
-            <BOOL />
-          </returnType>
-          <inputVars>
-            <variable name="source">
-              <type>
-                <pointer>
-                  <baseType>
-                    <BYTE />
-                  </baseType>
-                </pointer>
-              </type>
-            </variable>
-            <variable name="length">
-              <type>
-                <DINT />
-              </type>
-            </variable>
-            <variable name="ceiling">
-              <type>
-                <ULINT />
-              </type>
-            </variable>
-            <addData>
-              <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
-                <InterfaceAsPlainText>
-                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION F_NatsUInt : BOOL
-VAR_INPUT
-    source : POINTER TO BYTE;
-    length : DINT;
-    ceiling : ULINT;
-END_VAR
-VAR_IN_OUT
-    value : ULINT;
-END_VAR
-VAR
-    index : DINT;
-    digit : ULINT;
-END_VAR</xhtml>
-                </InterfaceAsPlainText>
-              </data>
-            </addData>
-          </inputVars>
-          <inOutVars>
-            <variable name="value">
-              <type>
-                <ULINT />
-              </type>
-            </variable>
-            <addData>
-              <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
-                <InterfaceAsPlainText>
-                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION F_NatsUInt : BOOL
-VAR_INPUT
-    source : POINTER TO BYTE;
-    length : DINT;
-    ceiling : ULINT;
-END_VAR
-VAR_IN_OUT
-    value : ULINT;
-END_VAR
-VAR
-    index : DINT;
-    digit : ULINT;
-END_VAR</xhtml>
-                </InterfaceAsPlainText>
-              </data>
-            </addData>
-          </inOutVars>
-          <localVars>
-            <variable name="index">
-              <type>
-                <DINT />
-              </type>
-            </variable>
-            <variable name="digit">
-              <type>
-                <ULINT />
-              </type>
-            </variable>
-            <addData>
-              <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
-                <InterfaceAsPlainText>
-                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION F_NatsUInt : BOOL
-VAR_INPUT
-    source : POINTER TO BYTE;
-    length : DINT;
-    ceiling : ULINT;
-END_VAR
-VAR_IN_OUT
-    value : ULINT;
-END_VAR
-VAR
-    index : DINT;
-    digit : ULINT;
-END_VAR</xhtml>
-                </InterfaceAsPlainText>
-              </data>
-            </addData>
-          </localVars>
-        </interface>
-        <body>
-          <ST>
-            <xhtml xmlns="http://www.w3.org/1999/xhtml">F_NatsUInt := FALSE;
-value := 0;
-IF length &lt;= 0 THEN RETURN; END_IF;
-FOR index := 0 TO length - 1 DO
-    IF (source[index] &lt; 48) OR (source[index] &gt; 57) THEN RETURN; END_IF;
-    digit := BYTE_TO_ULINT(source[index] - 48);
-    IF digit &gt; ceiling THEN RETURN; END_IF;
-    IF value &gt; (ceiling - digit) / 10 THEN RETURN; END_IF;
-    value := value * 10 + digit;
-END_FOR;
-F_NatsUInt := TRUE;</xhtml>
-          </ST>
-        </body>
-        <addData>
-          <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
-            <InterfaceAsPlainText>
-              <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION F_NatsUInt : BOOL
-VAR_INPUT
-    source : POINTER TO BYTE;
-    length : DINT;
-    ceiling : ULINT;
-END_VAR
-VAR_IN_OUT
-    value : ULINT;
-END_VAR
-VAR
-    index : DINT;
-    digit : ULINT;
-END_VAR</xhtml>
-            </InterfaceAsPlainText>
-          </data>
-        </addData>
-      </pou>
-      <pou name="F_NatsUtf8Width" pouType="function">
-        <interface>
-          <returnType>
-            <DINT />
-          </returnType>
-          <inputVars>
-            <variable name="data">
-              <type>
-                <pointer>
-                  <baseType>
-                    <BYTE />
-                  </baseType>
-                </pointer>
-              </type>
-            </variable>
-            <variable name="remaining">
-              <type>
-                <DINT />
-              </type>
-            </variable>
-            <addData>
-              <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
-                <InterfaceAsPlainText>
-                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION F_NatsUtf8Width : DINT
-VAR_INPUT
-    data : POINTER TO BYTE;
-    remaining : DINT;
-END_VAR
-VAR
-    width : DINT;
-    first : BYTE;
-    second : BYTE;
-    index : DINT;
-END_VAR</xhtml>
-                </InterfaceAsPlainText>
-              </data>
-            </addData>
-          </inputVars>
-          <localVars>
-            <variable name="width">
-              <type>
-                <DINT />
-              </type>
-            </variable>
-            <variable name="first">
-              <type>
-                <BYTE />
-              </type>
-            </variable>
-            <variable name="second">
-              <type>
-                <BYTE />
-              </type>
-            </variable>
-            <variable name="index">
-              <type>
-                <DINT />
-              </type>
-            </variable>
-            <addData>
-              <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
-                <InterfaceAsPlainText>
-                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION F_NatsUtf8Width : DINT
-VAR_INPUT
-    data : POINTER TO BYTE;
-    remaining : DINT;
-END_VAR
-VAR
-    width : DINT;
-    first : BYTE;
-    second : BYTE;
-    index : DINT;
-END_VAR</xhtml>
-                </InterfaceAsPlainText>
-              </data>
-            </addData>
-          </localVars>
-        </interface>
-        <body>
-          <ST>
-            <xhtml xmlns="http://www.w3.org/1999/xhtml">F_NatsUtf8Width := 0;
-IF remaining &lt;= 0 THEN RETURN; END_IF;
-first := data[0];
-CASE first OF
-    0..127: width := 1;
-    194..223: width := 2;
-    224..239: width := 3;
-    240..244: width := 4;
-ELSE
-    RETURN;
-END_CASE;
-IF remaining &lt; width THEN RETURN; END_IF;
-FOR index := 1 TO width - 1 DO
-    IF (data[index] &lt; 128) OR (data[index] &gt; 191) THEN RETURN; END_IF;
-END_FOR;
-IF width &gt; 1 THEN
-    second := data[1];
-    IF ((first = 224) AND (second &lt; 160)) OR ((first = 237) AND (second &gt;= 160))
-        OR ((first = 240) AND (second &lt; 144)) OR ((first = 244) AND (second &gt;= 144)) THEN RETURN; END_IF;
-END_IF;
-F_NatsUtf8Width := width;</xhtml>
-          </ST>
-        </body>
-        <addData>
-          <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
-            <InterfaceAsPlainText>
-              <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION F_NatsUtf8Width : DINT
-VAR_INPUT
-    data : POINTER TO BYTE;
-    remaining : DINT;
-END_VAR
-VAR
-    width : DINT;
-    first : BYTE;
-    second : BYTE;
-    index : DINT;
-END_VAR</xhtml>
-            </InterfaceAsPlainText>
-          </data>
-        </addData>
-      </pou>
     </pous>
   </types>
   <instances>
     <configurations />
   </instances>
-  <addData>
-    <data name="http://www.3s-software.com/plcopenxml/libraries" handleUnknown="implementation">
-      <Libraries>
-        <Library Name="#Standard" Namespace="Standard" HideWhenReferencedAsDependency="false" PublishSymbolsInContainer="false" SystemLibrary="false" LinkAllContent="false" DefaultResolution="Standard, * (System)" />
-        <Library Name="#SysSocket" Namespace="SysSocket" HideWhenReferencedAsDependency="false" PublishSymbolsInContainer="false" SystemLibrary="false" LinkAllContent="false" DefaultResolution="SysSocket, * (System)" />
-        <Library Name="#StringUtils" Namespace="Stu" HideWhenReferencedAsDependency="false" PublishSymbolsInContainer="false" SystemLibrary="false" LinkAllContent="false" DefaultResolution="StringUtils, * (System)" />
-        <Library Name="SysTypes2 Interfaces, * (System)" Namespace="SysTypes" HideWhenReferencedAsDependency="false" PublishSymbolsInContainer="false" SystemLibrary="false" LinkAllContent="false" />
-        <PlaceholderRedirections>
-          <PlaceholderRedirection Placeholder="Standard" Redirection="Standard, 3.5.22.0 (System)" />
-          <PlaceholderRedirection Placeholder="CmpEventMgr" Redirection="CmpEventMgr, 3.5.17.0 (System)" />
-          <PlaceholderRedirection Placeholder="CmpApp" Redirection="CmpApp, 3.5.21.0 (System)" />
-          <PlaceholderRedirection Placeholder="CmpEventMgr Implementation" Redirection="CmpEventMgr Implementation, 3.5.17.0 (System)" />
-          <PlaceholderRedirection Placeholder="SysMem" Redirection="SysMem, 3.5.17.0 (System)" />
-          <PlaceholderRedirection Placeholder="StringUtils" Redirection="StringUtils, 3.5.22.0 (System)" />
-          <PlaceholderRedirection Placeholder="SysSocket" Redirection="SysSocket, 3.5.19.0 (System)" />
-          <PlaceholderRedirection Placeholder="SysTimeRtc" Redirection="SysTimeRtc, 3.5.22.0 (System)" />
-          <PlaceholderRedirection Placeholder="SysTimeCore" Redirection="SysTimeCore, 3.5.17.0 (System)" />
-          <PlaceholderRedirection Placeholder="Component Manager" Redirection="Component Manager, 3.5.21.0 (System)" />
-          <PlaceholderRedirection Placeholder="SysSocket Implementation" Redirection="SysSocket Implementation, 3.5.22.0 (System)" />
-        </PlaceholderRedirections>
-        <addData />
-      </Libraries>
-    </data>
-  </addData>
 </project>

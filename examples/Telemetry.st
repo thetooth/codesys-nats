@@ -1,4 +1,4 @@
-TYPE ST_Telemetry :
+TYPE Telemetry :
 STRUCT
     machine : STRING(64);
     running : BOOL;

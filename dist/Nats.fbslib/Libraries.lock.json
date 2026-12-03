@@ -1,0 +1,434 @@
+{
+	"resolutions": {
+		"CmpApp, 3.5.21 (System)": {
+			"$type": "CompiledLibrary",
+			"path": ".library-cache/System/CmpApp/3.5.21/CmpApp.compiled-library",
+			"sha384": "CA8D393F7EC341AB85C1FB3CF33F5483CD965D1819979F1488C3096E3D48F50C918610F13774F4896EDC81CD54D2FF55",
+			"allowUnqualifiedAccessByLibrary": true,
+			"references": {
+				"CmpEventMgr, 3.5.17 (System)": {
+					"sources": {
+						"CmpEventMgr": {
+							"$type": "Placeholder",
+							"defaultResolution": "CmpEventMgr, * (System)",
+							"resolverGuid": "b303f5ce-75ff-4668-a777-7da8debb449c",
+							"placeholder": "CmpEventMgr",
+							"allowUnqualifiedAccess": true
+						}
+					}
+				},
+				"SysTypes2 Interfaces, 3.5.17 (System)": {
+					"sources": {
+						"SysTypes_Interfaces": {
+							"$type": "ManagedLibrary",
+							"libraryId": "SysTypes2 Interfaces, * (System)",
+							"allowUnqualifiedAccess": true
+						}
+					}
+				}
+			}
+		},
+		"CmpErrors2 Interfaces, 3.5.22 (System)": {
+			"$type": "CompiledLibrary",
+			"path": ".library-cache/System/CmpErrors2%20Interfaces/3.5.22/CmpErrors2%20Interfaces.compiled-library",
+			"sha384": "0C1AB3F5D4D6099253FFFD7D352767DFB4D9877245CA9E90196390B79B319B17D26542E72C2F5AD9A5941D28D108BC70",
+			"allowUnqualifiedAccessByLibrary": true,
+			"references": {}
+		},
+		"CmpEventMgr Implementation, 3.5.17 (System)": {
+			"$type": "CompiledLibrary",
+			"path": ".library-cache/System/CmpEventMgr%20Implementation/3.5.17/CmpEventMgr%20Implementation.compiled-library",
+			"sha384": "741571873506832A0B233BD59D1CE117892A841673F70CF1C8C1DF7B819211FA798D324EFB3AE4F83EA14189F133293D",
+			"allowUnqualifiedAccessByLibrary": true,
+			"references": {
+				"CmpErrors2 Interfaces, 3.5.22 (System)": {
+					"sources": {
+						"CmpErrors": {
+							"$type": "ManagedLibrary",
+							"libraryId": "CmpErrors2 Interfaces, * (System)",
+							"allowUnqualifiedAccess": true
+						}
+					}
+				},
+				"CmpEventMgr Interfaces, 3.5.17 (System)": {
+					"sources": {
+						"CmpEventMgr_Interfaces": {
+							"$type": "ManagedLibrary",
+							"libraryId": "CmpEventMgr Interfaces, * (System)",
+							"allowUnqualifiedAccess": true
+						}
+					}
+				},
+				"SysTypes2 Interfaces, 3.5.17 (System)": {
+					"sources": {
+						"SysTypes": {
+							"$type": "ManagedLibrary",
+							"libraryId": "SysTypes2 Interfaces, * (System)",
+							"allowUnqualifiedAccess": true
+						}
+					}
+				}
+			}
+		},
+		"CmpEventMgr Interfaces, 3.5.17 (System)": {
+			"$type": "CompiledLibrary",
+			"path": ".library-cache/System/CmpEventMgr%20Interfaces/3.5.17/CmpEventMgr%20Interfaces.compiled-library",
+			"sha384": "0269F63D173F33899A0A9CA800A71629B7B94D0454D6B06B3234FA4B70F6923565A184041ECB0239C64CFE17629B1023",
+			"allowUnqualifiedAccessByLibrary": true,
+			"references": {
+				"CmpErrors2 Interfaces, 3.5.22 (System)": {
+					"sources": {
+						"CmpErrors": {
+							"$type": "ManagedLibrary",
+							"libraryId": "CmpErrors2 Interfaces, * (System)",
+							"allowUnqualifiedAccess": true
+						}
+					}
+				},
+				"SysTypes2 Interfaces, 3.5.17 (System)": {
+					"sources": {
+						"SysTypes": {
+							"$type": "ManagedLibrary",
+							"libraryId": "SysTypes2 Interfaces, * (System)",
+							"allowUnqualifiedAccess": true
+						}
+					}
+				}
+			}
+		},
+		"CmpEventMgr, 3.5.17 (System)": {
+			"$type": "CompiledLibrary",
+			"path": ".library-cache/System/CmpEventMgr/3.5.17/CmpEventMgr.compiled-library",
+			"sha384": "787392DD3AD665A00106B8EADA4F3C150D1FD0855D63222501A5D59766D8C42B2A8FB75348596F02C7D4D3B7657669E6",
+			"allowUnqualifiedAccessByLibrary": true,
+			"references": {
+				"CmpErrors2 Interfaces, 3.5.22 (System)": {
+					"sources": {
+						"CmpErrors": {
+							"$type": "ManagedLibrary",
+							"libraryId": "CmpErrors2 Interfaces, * (System)",
+							"allowUnqualifiedAccess": true
+						}
+					}
+				},
+				"CmpEventMgr Implementation, 3.5.17 (System)": {
+					"sources": {
+						"CmpEventMgr_Implementation": {
+							"$type": "Placeholder",
+							"defaultResolution": "CmpEventMgr Implementation, * (System)",
+							"resolverGuid": "b303f5ce-75ff-4668-a777-7da8debb449c",
+							"placeholder": "CmpEventMgr Implementation",
+							"allowUnqualifiedAccess": true,
+							"publishSymbolsInContainer": true
+						}
+					}
+				},
+				"CmpEventMgr Interfaces, 3.5.17 (System)": {
+					"sources": {
+						"CmpEventMgr_Interfaces": {
+							"$type": "ManagedLibrary",
+							"libraryId": "CmpEventMgr Interfaces, * (System)",
+							"allowUnqualifiedAccess": true,
+							"publishSymbolsInContainer": true
+						}
+					}
+				},
+				"SysTypes2 Interfaces, 3.5.17 (System)": {
+					"sources": {
+						"SysTypes": {
+							"$type": "ManagedLibrary",
+							"libraryId": "SysTypes2 Interfaces, * (System)",
+							"allowUnqualifiedAccess": true
+						}
+					}
+				}
+			}
+		},
+		"Component Manager, 3.5.21 (System)": {
+			"$type": "CompiledLibrary",
+			"path": ".library-cache/System/Component%20Manager/3.5.21/Component%20Manager.compiled-library",
+			"sha384": "18FB20DAB272F7F94D63F6AD7F9052E2D497A27FE24C4E18D4561F7981EEF95D5D905ABB4E9D2C7213DE11631D9A3584",
+			"allowUnqualifiedAccessByLibrary": true,
+			"references": {
+				"CmpApp, 3.5.21 (System)": {
+					"sources": {
+						"CmpApp": {
+							"$type": "Placeholder",
+							"defaultResolution": "CmpApp, * (System)",
+							"resolverGuid": "b303f5ce-75ff-4668-a777-7da8debb449c",
+							"placeholder": "CmpApp",
+							"allowUnqualifiedAccess": true
+						}
+					}
+				},
+				"CmpEventMgr, 3.5.17 (System)": {
+					"sources": {
+						"CmpEventMgr": {
+							"$type": "Placeholder",
+							"defaultResolution": "CmpEventMgr, * (System)",
+							"resolverGuid": "b303f5ce-75ff-4668-a777-7da8debb449c",
+							"placeholder": "CmpEventMgr",
+							"allowUnqualifiedAccess": true
+						}
+					}
+				},
+				"SysTypes2 Interfaces, 3.5.17 (System)": {
+					"sources": {
+						"SysTypes": {
+							"$type": "ManagedLibrary",
+							"libraryId": "SysTypes2 Interfaces, * (System)",
+							"allowUnqualifiedAccess": true
+						}
+					}
+				}
+			}
+		},
+		"LibraryProjectRoot": {
+			"$type": "LibraryProjectRoot",
+			"references": {
+				"Standard, 3.5.22 (System)": {
+					"sources": {
+						"Standard": {
+							"$type": "ManagedLibrary",
+							"libraryId": "Standard, * (System)"
+						}
+					}
+				},
+				"StringUtils, 3.5.22 (System)": {
+					"sources": {
+						"Stu": {
+							"$type": "ManagedLibrary",
+							"libraryId": "StringUtils, * (System)"
+						}
+					}
+				},
+				"SysSocket, 3.5.19 (System)": {
+					"sources": {
+						"SysSocket": {
+							"$type": "ManagedLibrary",
+							"libraryId": "SysSocket, * (System)"
+						}
+					}
+				},
+				"SysTypes2 Interfaces, 3.5.17 (System)": {
+					"sources": {
+						"SysTypes": {
+							"$type": "ManagedLibrary",
+							"libraryId": "SysTypes2 Interfaces, * (System)"
+						}
+					}
+				}
+			}
+		},
+		"Standard, 3.5.22 (System)": {
+			"$type": "CompiledLibrary",
+			"path": ".library-cache/System/Standard/3.5.22/Standard.compiled-library",
+			"sha384": "3F220DDB7A3A646ABE93E5A5E7C91998FCCE474A9BDD58DEEB0C43C95C74DF2F1BAB2F0EB70D9AA988A328817670C069",
+			"allowUnqualifiedAccessByLibrary": true,
+			"references": {}
+		},
+		"StringUtils, 3.5.22 (System)": {
+			"$type": "CompiledLibrary",
+			"path": ".library-cache/System/StringUtils/3.5.22/StringUtils.compiled-library",
+			"sha384": "09F4D8CC362951A3B1CF0CF3387FD734138C979F5C9088CC94C76B4DD8805A21DF272080CD972DF981C314607D4B1C13",
+			"allowUnqualifiedAccessByLibrary": true,
+			"references": {
+				"CmpErrors2 Interfaces, 3.5.22 (System)": {
+					"sources": {
+						"CmpErrors": {
+							"$type": "ManagedLibrary",
+							"libraryId": "CmpErrors2 Interfaces, * (System)",
+							"allowUnqualifiedAccess": true
+						}
+					}
+				},
+				"Component Manager, 3.5.21 (System)": {
+					"sources": {
+						"Component_Manager": {
+							"$type": "Placeholder",
+							"defaultResolution": "Component Manager, * (System)",
+							"resolverGuid": "b303f5ce-75ff-4668-a777-7da8debb449c",
+							"placeholder": "Component Manager",
+							"allowUnqualifiedAccess": true
+						}
+					}
+				},
+				"Standard, 3.5.22 (System)": {
+					"sources": {
+						"Standard": {
+							"$type": "Placeholder",
+							"defaultResolution": "Standard, * (System)",
+							"resolverGuid": "b303f5ce-75ff-4668-a777-7da8debb449c",
+							"placeholder": "Standard",
+							"allowUnqualifiedAccess": true
+						}
+					}
+				},
+				"SysMem, 3.5.17 (System)": {
+					"sources": {
+						"SysMem": {
+							"$type": "Placeholder",
+							"defaultResolution": "SysMem, * (System)",
+							"resolverGuid": "b303f5ce-75ff-4668-a777-7da8debb449c",
+							"placeholder": "SysMem",
+							"allowUnqualifiedAccess": true
+						}
+					}
+				},
+				"SysTimeRtc, 3.5.22 (System)": {
+					"sources": {
+						"SysTimeRtc": {
+							"$type": "Placeholder",
+							"defaultResolution": "SysTimeRtc, * (System)",
+							"resolverGuid": "b303f5ce-75ff-4668-a777-7da8debb449c",
+							"placeholder": "SysTimeRtc",
+							"allowUnqualifiedAccess": true
+						}
+					}
+				}
+			}
+		},
+		"SysMem, 3.5.17 (System)": {
+			"$type": "CompiledLibrary",
+			"path": ".library-cache/System/SysMem/3.5.17/SysMem.compiled-library",
+			"sha384": "D3E149F4A9ABC2443A62EC2AC42EE6711650A723D7DD1280FCCBA0333B8AFF1C2BFC41AEAF2731236931BB40C295DBE5",
+			"allowUnqualifiedAccessByLibrary": true,
+			"references": {
+				"SysTypes2 Interfaces, 3.5.17 (System)": {
+					"sources": {
+						"SysTypes": {
+							"$type": "ManagedLibrary",
+							"libraryId": "SysTypes2 Interfaces, * (System)",
+							"allowUnqualifiedAccess": true
+						}
+					}
+				}
+			}
+		},
+		"SysSocket Implementation, 3.5.22 (System)": {
+			"$type": "CompiledLibrary",
+			"path": ".library-cache/System/SysSocket%20Implementation/3.5.22/SysSocket%20Implementation.compiled-library",
+			"sha384": "4D62764B54D6F17D508FA38D9566372F4645E667EDE5E6A9AE5D0F1CAF42A8CEA41265F1F2102F3D13F5187784E25B72",
+			"allowUnqualifiedAccessByLibrary": true,
+			"references": {
+				"SysSocket Interfaces, 3.5.19 (System)": {
+					"sources": {
+						"SysSocket_Interfaces": {
+							"$type": "ManagedLibrary",
+							"libraryId": "SysSocket Interfaces, * (System)",
+							"allowUnqualifiedAccess": true
+						}
+					}
+				},
+				"SysTypes2 Interfaces, 3.5.17 (System)": {
+					"sources": {
+						"SysTypes": {
+							"$type": "ManagedLibrary",
+							"libraryId": "SysTypes2 Interfaces, * (System)",
+							"allowUnqualifiedAccess": true
+						}
+					}
+				}
+			}
+		},
+		"SysSocket Interfaces, 3.5.19 (System)": {
+			"$type": "CompiledLibrary",
+			"path": ".library-cache/System/SysSocket%20Interfaces/3.5.19/SysSocket%20Interfaces.compiled-library",
+			"sha384": "C116EE13FFF243D2586194EE7F217D9FBBFF8D1964CACDAAFBC7CEC5723B4C1A5C93FD30B0AB1DFF5D511E3B892086C6",
+			"allowUnqualifiedAccessByLibrary": true,
+			"references": {
+				"SysTypes2 Interfaces, 3.5.17 (System)": {
+					"sources": {
+						"SysTypes": {
+							"$type": "ManagedLibrary",
+							"libraryId": "SysTypes2 Interfaces, * (System)",
+							"allowUnqualifiedAccess": true
+						}
+					}
+				}
+			}
+		},
+		"SysSocket, 3.5.19 (System)": {
+			"$type": "CompiledLibrary",
+			"path": ".library-cache/System/SysSocket/3.5.19/SysSocket.compiled-library",
+			"sha384": "06450E9E10E78706F0534243A81A8530171AA36BA36E713CB8B670A0D337514D9CDE1FA20017EBBC193621F8E27E9F7B",
+			"allowUnqualifiedAccessByLibrary": true,
+			"references": {
+				"SysSocket Implementation, 3.5.22 (System)": {
+					"sources": {
+						"SysSocket_Implementation": {
+							"$type": "Placeholder",
+							"defaultResolution": "SysSocket Implementation, * (System)",
+							"resolverGuid": "b303f5ce-75ff-4668-a777-7da8debb449c",
+							"placeholder": "SysSocket Implementation",
+							"allowUnqualifiedAccess": true,
+							"publishSymbolsInContainer": true
+						}
+					}
+				},
+				"SysSocket Interfaces, 3.5.19 (System)": {
+					"sources": {
+						"SysSocket_Interfaces": {
+							"$type": "ManagedLibrary",
+							"libraryId": "SysSocket Interfaces, * (System)",
+							"allowUnqualifiedAccess": true,
+							"publishSymbolsInContainer": true
+						}
+					}
+				}
+			}
+		},
+		"SysTimeCore, 3.5.17 (System)": {
+			"$type": "CompiledLibrary",
+			"path": ".library-cache/System/SysTimeCore/3.5.17/SysTimeCore.compiled-library",
+			"sha384": "BCBCCF4B2FFCCD207D4A25794915A8C06027440DEE71C34963E024F6ED3300279232056917C9B4BBD07150B65C4CF234",
+			"allowUnqualifiedAccessByLibrary": true,
+			"references": {
+				"SysTypes2 Interfaces, 3.5.17 (System)": {
+					"sources": {
+						"SysTypes": {
+							"$type": "ManagedLibrary",
+							"libraryId": "SysTypes2 Interfaces, * (System)",
+							"allowUnqualifiedAccess": true
+						}
+					}
+				}
+			}
+		},
+		"SysTimeRtc, 3.5.22 (System)": {
+			"$type": "CompiledLibrary",
+			"path": ".library-cache/System/SysTimeRtc/3.5.22/SysTimeRtc.compiled-library",
+			"sha384": "A3571BE13C98988A12F2FF1F4E2F855C9687A757FF6F6CD96B1D976E464FFDFBC53ADC1EE31579A0661937C3DC0CEF8D",
+			"allowUnqualifiedAccessByLibrary": true,
+			"references": {
+				"SysTimeCore, 3.5.17 (System)": {
+					"sources": {
+						"SysTimeCore": {
+							"$type": "Placeholder",
+							"defaultResolution": "SysTimeCore, * (System)",
+							"resolverGuid": "b303f5ce-75ff-4668-a777-7da8debb449c",
+							"placeholder": "SysTimeCore",
+							"allowUnqualifiedAccess": true
+						}
+					}
+				},
+				"SysTypes2 Interfaces, 3.5.17 (System)": {
+					"sources": {
+						"SysTypes": {
+							"$type": "ManagedLibrary",
+							"libraryId": "SysTypes2 Interfaces, * (System)",
+							"allowUnqualifiedAccess": true
+						}
+					}
+				}
+			}
+		},
+		"SysTypes2 Interfaces, 3.5.17 (System)": {
+			"$type": "CompiledLibrary",
+			"path": ".library-cache/System/SysTypes2%20Interfaces/3.5.17/SysTypes2%20Interfaces.compiled-library",
+			"sha384": "545EA5F9E3F5C82013655C4DBCC107989B2C2A0F1ABE22EDCAA13E65B13D6C1312D04763B7F232FB5377F75EB0972349",
+			"allowUnqualifiedAccessByLibrary": true,
+			"references": {}
+		}
+	}
+}

@@ -1,11 +1,11 @@
 PROGRAM PLC_PRG
 VAR
-    connection : Nats.FB_NatsConnection;
-    subscription : FB_NatsSubscription_Demo;
-    publisher : FB_NatsPublish_Demo;
-    request : FB_NatsRequest_Demo;
-    telemetry : ST_Telemetry;
-    lastCommand : ST_Command;
+    connection : Nats.Connection;
+    subscription : Subscription_Demo;
+    publisher : Publish_Demo;
+    request : Request_Demo;
+    telemetry : Telemetry;
+    lastCommand : Command;
     publishExecute : BOOL;
     requestExecute : BOOL;
     serverAddress : STRING(15) := '127.0.0.1';
