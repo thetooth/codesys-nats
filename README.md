@@ -8,10 +8,11 @@ The library uses one cyclic `Nats.Connection` for Core NATS publish, subscribe, 
 
 ### CODESYS 4
 
-1. In CODESYS, install the source library project by opening Libraries.json. Click add library, then add library project. Find the `Nats.fbslib` folder in dist and enter the namespace of `Nats` or whatever you prefer.
+1. In CODESYS, install the source library project by opening Libraries.json. Click `Add library`, then `Library project`. Find the `Nats.fbslib` folder in dist and enter the namespace of `Nats` or whatever you prefer.
 2. In the project tree, right click the imported library and choose `Resolve Libraries`, this creates the library cache and resolves the missing system libraries.
-3. Put the declaration and implementation from [PLC_PRG.st](examples/PLC_PRG.st) in a cyclic ST program. Set `serverAddress` and `serverPort` to the broker's IPv4 address and port as seen from the PLC. Run the program in a cyclic task.
-4. Once `connection.connected` is true, toggle `publishExecute` from false to true to publish `Telemetry` on `plc.demo.telemetry`. Publish the JSON below to `plc.demo.command` to update `lastCommand`. Toggle `requestExecute` to send telemetry on `plc.demo.check`. A service subscribed to that subject can publish an `Command` JSON object to the request's reply subject.
+3. Copy the [Library](examples/Library) folder into your projects application directory (`Application.iecapp^`). These are the generated FBs and DUTs.
+4. Put the declaration and implementation from [PLC_PRG.st](examples/PLC_PRG.st) in a cyclic ST program. Set `serverAddress` and `serverPort` to the broker's IPv4 address and port as seen from the PLC. Run the program in a cyclic task.
+5. Once `connection.connected` is true, toggle `publishExecute` from false to true to publish `Telemetry` on `plc.demo.telemetry`. Publish the JSON below to `plc.demo.command` to update `lastCommand`. Toggle `requestExecute` to send telemetry on `plc.demo.check`. A service subscribed to that subject can publish an `Command` JSON object to the request's reply subject.
 
 ### CODESYS V3.5
 
