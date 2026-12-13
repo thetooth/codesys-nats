@@ -1,8 +1,0 @@
-FUNCTION_BLOCK JsonWriter
-VAR_OUTPUT
-    ok : BOOL;
-END_VAR
-VAR
-    document : POINTER TO Payload;
-END_VAR
-// IMPLEMENTATION

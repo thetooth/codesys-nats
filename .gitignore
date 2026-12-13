@@ -5,6 +5,7 @@ __pycache__/
 *.compileinfo
 *.app
 *.crc
+*.fbsws.user
 dist/build.log
 dist/verification.log
 *.opt

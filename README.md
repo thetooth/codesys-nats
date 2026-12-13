@@ -8,7 +8,7 @@ The library uses one cyclic `Nats.Connection` for Core NATS publish, subscribe, 
 
 ### CODESYS 4
 
-1. In CODESYS, install the source library project by opening Libraries.json. Click `Add library`, then `Library project`. Find the `Nats.fbslib` folder in dist and enter the namespace of `Nats` or whatever you prefer.
+1. In the application, open `Libraries.json`. Click `Add library`, then `Library project`. Select the [Nats.fbslib](Nats.fbslib) folder at the repository root and enter the namespace `Nats`.
 2. In the project tree, right click the imported library and choose `Resolve Libraries`, this creates the library cache and resolves the missing system libraries.
 3. Copy the [Library](examples/Library) folder into your projects application directory (`Application.iecapp^`). These are the generated FBs and DUTs.
 4. Put the declaration and implementation from [PLC_PRG.st](examples/PLC_PRG.st) in a cyclic ST program. Set `serverAddress` and `serverPort` to the broker's IPv4 address and port as seen from the PLC. Run the program in a cyclic task.
@@ -16,7 +16,7 @@ The library uses one cyclic `Nats.Connection` for Core NATS publish, subscribe, 
 
 ### CODESYS V3.5
 
-1. In CODESYS, install [Nats.library](dist/Nats.library) through **Tools → Library Repository**. Add **NATS Client** from **CODESYS NATS Project** in the application's Library Manager. The default namespace is `Nats`.
+1. In CODESYS, install [Nats.compiled-library-v3](dist/Nats.compiled-library-v3) through **Tools → Library Repository**. Add **NATS Client** from **CODESYS NATS Project** in the application's Library Manager. The default namespace is `Nats`.
 2. Select the application and use **Project → Import PLCopenXML** to import [NatsDemo.xml](examples/NatsDemo.xml). It includes `Telemetry`, `Command`, the codecs, and all three demo blocks.
 
    <img src="import.png" alt="Click the Application item in the project tree before importing" width="200"/>
@@ -42,7 +42,7 @@ The [CODESYS PLCopen XML import instructions](https://content.helpme-codesys.com
 Save each relevant structure or enum `TYPE … END_TYPE` declaration to a text file. Supply the declarations for any nested structures and enum fields too. Run the generator with Python 3.9 or later.
 
 ```powershell
-python tools/generate_dut.py examples/Telemetry.st examples/Command.st --send Telemetry --receive Command --name Demo --output Demo.xml
+python tooling/generate_dut.py examples/Telemetry.st examples/Command.st --send Telemetry --receive Command --name Demo --output Demo.xml
 ```
 
 Import the resulting XML into the application that contains the DUTs. Add `--include-duts` to include the structures and enums in a fresh application. Omit `--receive` to use the same DUT in both directions. Regenerate after changing the DUT declarations. If multiple generated sets use the same DUT, they can share its generated codec POUs.
@@ -161,6 +161,12 @@ The [NATS wire protocol reference](https://docs.nats.io/reference/protocols/clie
 
 ## Build from source
 
-[dist/Nats.xml](dist/Nats.xml) is the CODESYS-exported source library in PLCopen XML. For a source import, add the `Standard`, `SysSocket`, `SysTypes2 Interfaces`, and `StringUtils` system libraries to the Library Manager. Generate application blocks with `--namespace ""` when importing the core directly into the application.
+Edit the Structured Text and project metadata in [Nats.fbslib](Nats.fbslib). To build, install the CODESYS 4 CLI and run the following with Python 3.9 or later.
 
-The editable Structured Text is in [src](src). With the CODESYS Scripting add-on, run [build_codesys.py](tools/build_codesys.py) in the CODESYS IDE or through its `--runscript` command-line option. It checks the library and produces both distribution files. [verify_codesys.py](tools/verify_codesys.py) installs the built library into a temporary repository and builds the imported demo for Control Win V3 x64.
+```powershell
+python tooling/build.py
+```
+
+The script restores the dependencies pinned in `Libraries.lock.json`, checks the library, and writes [dist/Nats.compiled-library-v3](dist/Nats.compiled-library-v3) using the 3.5.19.0 compiler target. Use `--compiler-version` to select a different target. The script looks for `c4-cli` on PATH and in the default Windows installation directory. Use `--cli` to specify another executable. See the [CODESYS library CLI reference](https://content.helpme-codesys.com/en/CODESYS%204/_c4_commandline_c4_cli_library.html).
+
+To compile the demo against the built artifact, run [verify_codesys.py](tooling/verify_codesys.py) with the CODESYS 3 Scripting add-on. It uses Control Win V3 x64 device version 3.5.22.60 by default. Set `NATS_VERIFY_DEVICE_VERSION` to use a different installed version.

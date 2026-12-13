@@ -1,0 +1,6 @@
+{
+  "title": "NATS Client",
+  "company": "Jeff Jenner",
+  "version": "1.0.0.3",
+  "defaultNamespace": "Nats"
+}

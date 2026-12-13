@@ -1,37 +1,41 @@
 # Build the example against the installed library in a temporary repository.
+import json
 import os
-import sys
+import tempfile
 import traceback
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from build_codesys import ROOT, DIST, VERSION, load_text
-
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DIST = os.path.join(ROOT, "dist")
 WORK = os.path.join(ROOT, ".verification")
+DEVICE_VERSION = os.environ.get("NATS_VERIFY_DEVICE_VERSION", "3.5.22.60")
 
 
 def verify(report):
-    repository_dir = os.path.join(WORK, "libraries")
-    if not os.path.isdir(repository_dir):
-        os.makedirs(repository_dir)
-    repository = librarymanager.insert_repository(repository_dir, "NATS verification")
+    directory = tempfile.mkdtemp(prefix="nats-demo-", dir=WORK)
+    repository_dir = os.path.join(directory, "libraries")
+    os.makedirs(repository_dir)
+    repository = librarymanager.insert_repository(repository_dir, os.path.basename(directory))
     project = None
     try:
-        librarymanager.install_library(os.path.join(DIST, "Nats.library"), repository, True)
-        project = projects.create(os.path.join(WORK, "NatsDemo.project"))
-        project.add("Device", 4096, "0000 0004", "3.5.22.40")
+        with open(os.path.join(ROOT, "Nats.fbslib", "ProjectInfo.json")) as source:
+            info = json.load(source)
+        project = projects.create(os.path.join(directory, "NatsDemo.project"), primary=True)
+        librarymanager.install_library(os.path.join(DIST, "Nats.compiled-library-v3"), repository, True)
+        project.add("Device", 4096, "0000 0004", DEVICE_VERSION)
         device = project.find("Device")[0]
         application = project.active_application
         if application is None:
             application = device.create_application("Application")
         manager = application.get_library_manager()
         manager.add_placeholder("Standard", "Standard, * (System)")
-        manager.add_library("NATS Client, {} (CODESYS NATS Project)".format(VERSION))
+        manager.add_library("{title}, {version} ({company})".format(**info))
         application.import_xml(os.path.join(ROOT, "examples", "NatsDemo.xml"))
-        decl, impl = load_text(os.path.join(ROOT, "examples", "PLC_PRG.st"))
+        with open(os.path.join(ROOT, "examples", "PLC_PRG.st")) as source:
+            decl, _, impl = source.read().partition("// IMPLEMENTATION\n")
         existing = application.find("PLC_PRG")
         program = existing[0] if existing else application.create_pou("PLC_PRG", PouType.Program)
-        program.textual_declaration.replace(decl)
-        program.textual_implementation.replace(impl)
+        program.textual_declaration.replace(decl.strip())
+        program.textual_implementation.replace(impl.strip())
         task_configs = [obj for obj in application.get_children() if obj.is_task_configuration]
         if not task_configs:
             task = application.create_task_configuration().create_task("MainTask")
@@ -49,10 +53,15 @@ def verify(report):
             raise Exception("CODESYS example compilation failed")
         project.save()
         report.write("Example built\n")
+    except Exception:
+        report.write(traceback.format_exc())
+        raise
     finally:
-        if project is not None:
-            project.close()
-        librarymanager.remove_repository(repository)
+        try:
+            if project is not None:
+                project.close()
+        finally:
+            librarymanager.remove_repository(repository)
 
 
 if not os.path.isdir(WORK):
