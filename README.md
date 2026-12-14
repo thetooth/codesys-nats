@@ -59,6 +59,18 @@ DUT fields map by name to case-sensitive JSON object keys. Supported fields are 
 
 Enums are supported as top-level send/receive DUTs, structure fields, and array elements. Enum values map to case-sensitive JSON strings: `AppCommand.SetTemperature` becomes `"SetTemperature"`. Unknown names, numeric JSON values, and undeclared outgoing enum values produce `JsonError`. Both `ENUM … END_ENUM` and CODESYS parenthesized declarations (`TYPE AppCommand : (Start, Stop, SetTemperature); END_TYPE`) are accepted, including a trailing comma and explicit integer values such as `Start := 10`. Values default to zero and increment from the previous member. An optional integer base type follows the enum, for example `(Start, Stop) USINT`; the default is `INT`. If members share a value, encoding uses the first declared name and decoding accepts either name. With `--include-duts`, the generator writes enums using CODESYS parenthesized syntax.
 
+### Generate with an agent
+
+The repository includes the [generate-nats-duts agent skill](skills/generate-nats-duts/SKILL.md). In Codex, open this repository as your workspace so the skill can be discovered from `skills`, then invoke it with your project path, payload types, and output location:
+
+```text
+Use $generate-nats-duts to generate NATS blocks from D:/Projects/Machine.
+Send Telemetry, receive Command, name the blocks Machine, and write the
+output to D:/Projects/Machine/generated/Machine.xml
+```
+
+The agent finds the DUT declarations and their nested dependencies, runs the existing Python generator, and checks the generated XML and CODESYS 4 `Library` sources. Python 3.9 or later is required. For a binary CODESYS project, provide exported DUT declarations or PLCopen XML if the agent cannot export them through CODESYS. Specify whether a V3.5 destination already contains the DUTs so the agent can choose `--include-duts` correctly. Generation writes files; import them using the steps above.
+
 ### Optional fields
 
 Mark individual fields with the generator attribute `optional`:
