@@ -1,4 +1,5 @@
-"""Generate typed CODESYS NATS blocks from IEC 61131-3 STRUCT and enum declarations."""
+"""Generate typed CODESYS NATS blocks from IEC 61131-3 STRUCT and enum declarations.
+STRUCT fields always use lower camelCase JSON keys."""
 import argparse
 import re
 from dataclasses import dataclass
@@ -197,6 +198,16 @@ def fail_if(condition):
     return f"IF {condition} THEN RETURN; END_IF;"
 
 
+def camel_key(name):
+    """Split IEC acronym runs and underscores before applying lower camelCase."""
+    words = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1_\2", name)
+    words = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", words)
+    parts = [part for part in words.split("_") if part]
+    if not parts:
+        raise ValueError(f"empty JSON key for {name}")
+    return parts[0].lower() + "".join(part.capitalize() for part in parts[1:])
+
+
 class Codec:
     def __init__(self, mode, structs, namespace):
         self.mode = mode
@@ -304,6 +315,10 @@ class Codec:
     def object(self, structure):
         writing = self.mode == "write"
         name = f"{'Write' if writing else 'Read'}_{structure.name}"
+        if isinstance(structure, Struct):
+            keys = [camel_key(key) for key, _ in structure.fields]
+            if len(set(keys)) != len(keys):
+                raise ValueError(f"duplicate JSON key after camelCase conversion in {structure.name}")
         if isinstance(structure, Enum):
             self.emit(f"{name} := FALSE;")
             self.enumeration(structure, 'data')
@@ -313,7 +328,7 @@ class Codec:
             for index, (key, field_type) in enumerate(structure.fields):
                 if index:
                     self.emit("json.Put(44);")
-                self.emit(f"""json.Raw('"{key}"');""", "json.Put(58);")
+                self.emit(f"""json.Raw('"{keys[index]}"');""", "json.Put(58);")
                 self.value(field_type, f"data.{key}")
             self.emit("json.Put(125);", f"{name} := json.ok;")
         else:
@@ -323,7 +338,7 @@ class Codec:
             selected = self.local("selected", "DINT")
             # Capture the key before advancing, then share delimiter handling.
             self.emit(f"{selected} := 0;")
-            for index, (key, _) in enumerate(structure.fields, 1):
+            for index, key in enumerate(keys, 1):
                 keyword = "IF" if index == 1 else "ELSIF"
                 self.emit(f"{keyword} json.KeyEquals('{key}') THEN {selected} := {index};")
             self.emit("END_IF;", "json.Next();", fail_if("json.kind <> 58"), "json.Next();", f"CASE {selected} OF")

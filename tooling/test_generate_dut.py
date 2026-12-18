@@ -15,6 +15,29 @@ class ParserTestCase(unittest.TestCase):
             return declarations([path])
 
 
+class CamelCaseTests(ParserTestCase):
+    def test_wire_keys_only(self):
+        types = self.parse("""TYPE Process : STRUCT
+            heaterSSR : BOOL; setPoint : REAL; PIDOutput : REAL; tank_id : INT;
+        END_STRUCT END_TYPE""")
+        process = types["process"]
+        writer = Codec("write", types, "Nats.").object(process).body
+        reader = Codec("read", types, "Nats.").object(process).body
+        for key in ("heaterSsr", "setPoint", "pidOutput", "tankId"):
+            self.assertIn(f'"{key}"', writer)
+            self.assertIn(f"json.KeyEquals('{key}')", reader)
+        for body in (reader, writer):
+            self.assertIn("data.heaterSSR", body)
+            self.assertNotIn("data.heaterSsr", body)
+        self.assertNotIn('"heaterSSR"', writer)
+        self.assertNotIn("json.KeyEquals('heaterSSR')", reader)
+
+    def test_collision(self):
+        types = self.parse("TYPE T : STRUCT tank_id : INT; tankId : INT; END_STRUCT END_TYPE")
+        with self.assertRaisesRegex(ValueError, "duplicate JSON key"):
+            Codec("read", types, "").object(types["t"])
+
+
 class EnumTests(ParserTestCase):
     def test_user_example_as_top_level_payload(self):
         types = self.parse('''TYPE AppCommand :
